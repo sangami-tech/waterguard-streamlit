@@ -1,0 +1,13 @@
+.venv/
+.m5-check/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.log
+.streamlit/secrets.toml

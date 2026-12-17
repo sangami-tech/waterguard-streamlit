@@ -1,0 +1,15 @@
+# Send only the files the live dashboard uses to the Docker builder.
+**
+!app.py
+!config.py
+!requirements.txt
+!.streamlit/config.toml
+!static/dashboard-reference.png
+!modules/__init__.py
+!modules/dashboard.css
+!modules/dashboard.py
+!modules/detector.py
+!modules/model.py
+!modules/processing.py
+!modules/simulator.py
+!modules/storage.py

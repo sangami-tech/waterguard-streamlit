@@ -1,0 +1,215 @@
+/* Water Guard theme. Scope native widget overrides to keyed containers. */
+:root {
+  --navy: #06294f;
+  --edge: #92b8da;
+  --pad: clamp(14px, 2.1vw, 38px);
+  --space: clamp(10px, 1vw, 17px);
+}
+[data-testid="stHeader"], [data-testid="stToolbar"] {display:none}
+[data-testid="stAppViewContainer"] {background:#e8f4ff}
+[data-testid="stMainBlockContainer"] {
+  padding:0 var(--pad) !important;
+  max-width:1680px;
+}
+[data-testid="stVerticalBlock"] {gap:var(--space)}
+[class^="wg-"], [class*=" wg-"] {font-family:"Segoe UI",Arial,sans-serif;color:var(--navy)}
+.wg-icon {
+  display:block;aspect-ratio:1;flex:none;color:inherit;background:currentColor;
+  mask-repeat:no-repeat;mask-size:contain;mask-position:center;
+}
+.wg-brand,.wg-footer,.st-key-navigation {
+  margin-inline:calc(-1 * var(--pad));
+  width:calc(100% + 2 * var(--pad)) !important;
+  background:#042c54;color:white;
+}
+.wg-brand {
+  --height:clamp(90px,7.6vw,119px);
+  height:var(--height);
+  display:flex;align-items:center;position:relative;isolation:isolate;
+  padding-inline:calc(var(--pad) + 9px);
+  background:linear-gradient(110deg,#032449,#01315e 50%,#06649e);
+  font-size:clamp(14px,1.32vw,20px);line-height:1.19;font-weight:600;color:#8de2ff;
+}
+/* Display only the top-right water artwork from the original reference. */
+.wg-brand::after {
+  content:"";position:absolute;inset:0 0 0 auto;z-index:-1;
+  width:min(56%,calc(var(--height) * 7.6));
+  background:url("./app/static/dashboard-reference.png") right top / auto 895% no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 31%);
+}
+.wg-brand strong {
+  font-size:clamp(33px,3.12vw,48px);font-weight:850;letter-spacing:.035em;
+  color:#fff;display:block;line-height:1.05;margin-bottom:4px;
+}
+.wg-logo {
+  position:relative;height:78%;color:#04c0ee;display:flex;align-items:center;
+  padding-right:clamp(10px,1.4vw,22px);margin-right:clamp(13px,1.7vw,27px);
+  border-right:2px solid #46d3ff;
+}
+.wg-logo .wg-icon:first-child {height:100%}
+.wg-logo .wg-icon+.wg-icon {position:absolute;top:41%;left:21%;height:46%;color:#04284f}
+.st-key-navigation {
+  max-width:none!important;flex:none!important;
+  padding:5px var(--pad);margin-top:calc(-1 * var(--space));
+  background:linear-gradient(90deg,#032a51,#03335a);
+  box-shadow:0 2px 6px #073c681e;
+}
+.st-key-navigation button, .st-key-controls button[kind] {
+  border-radius:8px;padding:6px clamp(13px,1.5vw,25px);border:1px solid transparent;
+  min-height:39px;gap:8px;
+}
+.st-key-navigation button p,.st-key-controls button p {
+  font:bold clamp(14px,1.2vw,19px) "Segoe UI",Arial,sans-serif;
+}
+.st-key-navigation button {color:#fff;background:none}
+.st-key-navigation button:hover {background:#134b80;color:white}
+.st-key-navigation button[kind="primary"] {background:linear-gradient(#0b89fd,#0062d5)}
+.st-key-navigation button:focus-visible,.st-key-controls button:focus-visible {outline:3px solid #33bdf4}
+.st-key-navigation [data-testid="stElementContainer"]:has(.wg-sim) {margin-left:auto;width:auto;flex:none}
+.wg-sim {
+  display:flex;align-items:center;gap:7px;font-size:13px;color:#d7f8ff;
+  border:1px solid #6da9cb;border-radius:20px;padding:5px 12px;font-weight:650;
+}
+.wg-sim::before,.wg-state::before {
+  content:"";border-radius:50%;background:#49e3ff;width:9px;height:9px;display:inline-block;
+}
+.wg-title,.wg-title>div>div,.wg-heading,.wg-health,.wg-pressure,.wg-state,.wg-progress {
+  display:flex;align-items:center;
+}
+.wg-title {gap:12px;padding:0 7px}
+.wg-title h1,.wg-heading h2,.wg-health h2 {
+  margin:0;padding:0;color:inherit;font-family:inherit;font-size:clamp(21px,2.35vw,37px);
+  font-weight:800;line-height:1.18;letter-spacing:-.025em;
+}
+.wg-title>.wg-icon {width:clamp(38px,3.7vw,56px);color:#017fdd}
+.wg-title>div>div {font-size:clamp(13px,1.14vw,18px);gap:8px;margin-top:4px;font-weight:500}
+.wg-title>div .wg-icon {width:1.2em}
+.wg-state {margin-left:auto;border-radius:8px;background:#04783f;color:white;
+  padding:9px 16px;gap:8px;font-size:clamp(13px,1.1vw,17px)}
+.wg-state::before {background:white;width:11px;height:11px}
+.st-key-controls,[class*="st-key-panel_"] {
+  background:white;border:1px solid var(--edge);border-radius:12px;
+  padding:12px clamp(12px,1.4vw,22px);box-shadow:0 2px 4px #0e528009;
+}
+.st-key-controls {gap:clamp(9px,1.2vw,19px);padding-block:10px}
+.st-key-controls .react-aria-ComboBox [role="group"] {background:#fff;border:1px solid #7792b0;border-radius:8px}
+.st-key-controls .react-aria-ComboBox input {font-size:16px;font-weight:500}
+.st-key-controls [data-testid="stElementContainer"]:has(.wg-label) {width:auto;flex:none}
+.wg-label {font-size:clamp(14px,1.2vw,18px);font-weight:700}
+.wg-clock {color:#355573;font-size:14px;text-align:right;white-space:nowrap}
+.wg-clock b {font-size:16px;color:#064b92;margin-left:6px;font-variant-numeric:tabular-nums}
+.st-key-controls [data-testid="stElementContainer"]:has(.wg-clock) {min-width:158px}
+.st-key-controls button[kind] {border-color:#6c87a7;background:white;min-width:clamp(115px,10vw,160px)}
+.st-key-start button[kind] {background:linear-gradient(105deg,#048641,#006a32);color:white;border:none}
+.st-key-pause button[kind] {background:linear-gradient(105deg,#be5600,#af4700);color:white;border:none}
+.st-key-controls button[kind]:disabled {opacity:.9;cursor:default;color:white}
+.st-key-controls button[kind]:disabled * {color:white;opacity:1}
+.st-key-controls button[kind]:enabled:hover {filter:brightness(1.13);box-shadow:0 2px 7px #17476f30}
+.wg-cards {display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space)}
+.wg-card {
+  display:flex;gap:clamp(10px,1.4vw,22px);padding:clamp(13px,1.2vw,19px) 10px;
+  justify-content:center;color:white;border-radius:12px;overflow:hidden;position:relative;
+  font-size:clamp(13px,1.07vw,17px);font-weight:550;line-height:1.2;
+}
+.wg-card.blue {background:linear-gradient(125deg,#0063e7,#003891 95%)}
+.wg-card.teal {background:linear-gradient(125deg,#00878d,#005a62)}
+.wg-card.orange {background:linear-gradient(125deg,#d46b00,#a83400)}
+.wg-card.purple {background:linear-gradient(125deg,#9332c2,#591683)}
+.wg-card::after {
+  content:"";position:absolute;bottom:0;right:0;width:33%;height:39%;opacity:.34;
+  background:linear-gradient(#f6ffff,transparent);clip-path:polygon(0 100%,10% 64%,20% 42%,30% 36%,40% 36%,55% 49%,68% 55%,80% 51%,90% 38%,100% 11%,100% 100%);
+}
+.wg-card .wg-icon {width:clamp(31px,3.4vw,52px);align-self:flex-start}
+.wg-card div>span {font-size:clamp(14px,1.18vw,18px);font-weight:700}
+.wg-card strong {display:block;font-size:clamp(29px,3vw,47px);font-weight:800;margin:2px 0}
+.wg-heading {gap:11px;font-size:clamp(13px,1.07vw,17px);font-weight:500}
+.wg-heading .wg-icon {width:30px;color:#0649a4;align-self:flex-start;margin-top:3px}
+.wg-heading h2,.wg-health h2 {font-size:clamp(19px,1.55vw,25px);margin-bottom:2px}
+.st-key-panel_trend,.st-key-panel_flats {padding-bottom:5px;gap:0}
+.wg-empty {
+  height:193px;display:grid;place-content:center;justify-items:center;gap:12px;
+  color:#466585;background:linear-gradient(#fff,#f2f8ff);margin:8px 0;
+  border-radius:8px;text-align:center;font-size:15px;
+}
+.wg-empty .wg-icon {width:56px;color:#87b5e1}
+.ready {--accent:#075498;--light:#e1f2ff;--outline:#609dd8}
+.wg-model {font-size:14px;font-weight:600}
+.good {--accent:#0a6a29;--light:#e4f9eb;--outline:#28955c}
+.warn {--accent:#924309;--light:#fff2db;--outline:#db931b}
+.high {--accent:#a01e2b;--light:#fff0ee;--outline:#d95156}
+.advisory {--accent:#54369a;--light:#f3eaff;--outline:#9564d6}
+.wg-health {
+  background:var(--light);color:var(--accent);border:1px solid var(--outline);
+  border-radius:12px;gap:20px;padding:12px clamp(14px,1.7vw,26px);font-size:15px;
+}
+.wg-sign {border-radius:50%;color:white;background:var(--accent);padding:10px;display:flex}
+.wg-sign .wg-icon {width:30px}
+.wg-health>div:nth-child(2) {border-left:2px solid var(--outline);padding-left:20px}
+.wg-health>div:nth-child(2)>div {color:#112d42;margin-top:2px}
+.wg-health strong {font-size:17px}
+.wg-pressure {
+  margin-left:auto;gap:10px;white-space:nowrap;font-weight:600;color:var(--accent);
+  border-radius:9px;border:1px solid var(--outline);padding:9px 14px;background:#ffffff55;
+}
+.wg-pressure .wg-icon {width:23px}
+.wg-pressure b {font-size:17px}
+.wg-scroll {overflow:auto;max-height:405px}
+table.wg-table {width:100%;border:none;border-collapse:collapse;font-size:15px;text-align:left}
+table.wg-table th,table.wg-table td {
+  border:0;border-bottom:1px solid #d9e6f0;padding:14px;white-space:nowrap;text-align:left;
+}
+table.wg-table thead th {background:#ebf5ff;position:sticky;top:0;z-index:1}
+table.wg-table tbody tr:hover {background:#f7fbff}
+.wg-progress {gap:10px;font-weight:600}
+.wg-progress progress {width:clamp(90px,14vw,260px);accent-color:#0578d6}
+.wg-event {display:flex;gap:16px;align-items:baseline;border-top:1px solid #d9e6f0;padding:14px 0 4px}
+.wg-event time {margin-left:auto;color:#425f79;font-size:14px;white-space:nowrap}
+.wg-event>div>div {font-size:15px;margin-top:4px}
+.wg-pill {background:var(--light);color:var(--accent);padding:5px 12px;border-radius:18px;font-size:14px}
+.wg-footer {text-align:center;padding:10px;font-size:14px;background:linear-gradient(90deg,#032c50,#073d69,#032c50)}
+.wg-footer div {color:#d7efff;margin-top:3px}
+@media(max-width:1180px) {
+  .st-key-controls [data-testid="stElementContainer"]:has(.wg-label) {display:none}
+}
+@media(max-width:1050px) {
+  .wg-card {flex-direction:column;gap:5px;padding:13px}
+  .wg-card .wg-icon {display:none}
+  .st-key-controls button[kind] {min-width:0;padding:6px 11px}
+  .st-key-controls [data-testid="stElementContainer"]:has(.wg-clock) {display:none}
+}
+@media(max-width:820px) {
+  .wg-brand::after {width:42%}
+  .wg-cards {grid-template-columns:repeat(2,1fr)}
+  .wg-card {flex-direction:row;justify-content:start;gap:12px}
+  .wg-card .wg-icon {display:block}
+  .wg-health,.wg-event {flex-wrap:wrap;gap:10px}
+  .wg-health>div:nth-child(2) {border:0;padding-left:0;flex:1;min-width:60%}
+  .wg-pressure,.wg-event time {margin-left:0}
+  .st-key-navigation button {padding:5px 8px}
+  .st-key-controls>.st-key-mode {flex:0 0 38%;min-width:0}
+  .st-key-controls>.st-key-scenario,.st-key-controls>.st-key-all_scenarios {flex:1 1 55%;min-width:0}
+  .st-key-controls>.st-key-start,.st-key-controls>.st-key-pause,.st-key-controls>.st-key-reset {flex:1 1 28%}
+  .st-key-controls .stButton,.st-key-controls button[kind] {width:100%}
+}
+@media(max-width:600px) {
+  .wg-brand {--height:83px;font-size:11px;padding-left:var(--pad)}
+  .wg-brand strong {font-size:25px}
+  .wg-brand::after {opacity:.4}
+  .wg-logo {height:65%;margin-right:9px;padding-right:8px}
+  .wg-title {gap:5px;padding:0}
+  .wg-title>.wg-icon,.wg-card .wg-icon,.wg-sign {display:none}
+  .wg-title>div>div {font-size:11px;gap:2px}
+  .wg-state {font-size:11px;padding:7px;gap:5px}
+  .wg-state::before {width:7px;height:7px}
+  .wg-sim {font-size:11px;padding:4px 8px}
+  .st-key-controls .react-aria-ComboBox input {font-size:14px}
+  .st-key-controls button[kind] {padding:6px;gap:4px}
+  .wg-card {padding:12px}
+  .wg-card span {display:block;min-height:34px}
+  .wg-card strong {font-size:27px}
+  .st-key-navigation button p,.st-key-controls button p {font-size:13px}
+  .st-key-navigation button {gap:4px}
+  .wg-footer {font-size:12px}
+  .wg-health {font-size:14px}
+  .wg-event {display:grid;justify-items:start}
+}
