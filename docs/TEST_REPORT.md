@@ -293,9 +293,11 @@ After moving the local address flag into the native command, a clean export of t
 
 The offline evaluation reproduced both existing synthetic CSVs. The hybrid result had 354 true positives, 758 true negatives, 10 false positives and 30 false negatives. See the [M6 report](FINAL_VERIFICATION.md) for deployment checks.
 
+The hosted replay covered normal usage, leakage, suspicious water loss and A103 overuse. The initial landing page returned the hosting shell. A separate service check verified health, PNG content, live Streamlit responses and both CSVs from a fresh anonymous connection. Another session started empty and reset without altering the first. The final replay had 37 readings and six events. Linux CSV bytes matched exactly. Windows matched after CRLF conversion.
+
 ## Acceptance register
 
-Seventeen criteria have evidence. AC15 requires separately approved hosting. For AC02 the standard demo (seed 42, 07:00–07:30) produced no alerts in 15 normal readings. The wider M2 benchmark still produced 10 general advisories on normal intervals.
+All 18 criteria have evidence under the stated conditions. For AC02 the standard demo (seed 42, 07:00–07:30) produced no alerts in 15 normal readings. The wider M2 benchmark still produced 10 general advisories on normal intervals.
 
 | ID | Expected evidence | Status |
 | --- | --- | --- |
@@ -313,11 +315,11 @@ Seventeen criteria have evidence. AC15 requires separately approved hosting. For
 | AC12 | Reset clears intended state and counters | Passed |
 | AC13 | Invalid batches are handled without corrupting state | Passed |
 | AC14 | Docker container starts and serves the application | Passed |
-| AC15 | Hosted app is accessible at a verified URL | Not Tested |
+| AC15 | [Hosted app](https://waterguard-sangami.streamlit.app/) is accessible without owner sign-in | Passed |
 | AC16 | README steps reproduce a working local run | Passed |
 | AC17 | All application views identify simulated data | Passed |
 | AC18 | Readings appear within five seconds in measured demo conditions | Passed |
 
-### Future evidence
+### Interpreting hosted evidence
 
-Public deployment is authorized. Record hosted availability and repeat timing checks under the actual hosting conditions. Local links cannot establish AC15.
+AC15 is based on anonymous HTTPS access, a working secure WebSocket session with Water Guard content and the owner's screenshot of the deployed dashboard. AC18 retains the local browser measurement. The [hosted checks](FINAL_VERIFICATION.md) distinguish response timings from browser rendering.

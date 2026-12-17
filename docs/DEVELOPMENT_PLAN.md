@@ -12,7 +12,7 @@ The original estimate is 20 working hours. M6 has **2 planned hours** after M5, 
 | M3 · Dashboard | 4 h | Review the four views, charts, controls, accessible warnings and simulated-data labels against the design. | Completed |
 | M4 · Integration | 3 h | Trace each scenario end to end. Verify automatic updates, pause, reset, isolation, deduplication, bounds and CSV. | Completed |
 | M5 · Testing and Docker | 4 h | Run the full suite and browser checks, measure visible updates, build and run locally in Docker and verify the served app. | Completed |
-| M6 · Hosting and handoff | 2 h | After separate permissions, push and deploy. Check the URL, four scenarios, timing, README and final report. | In Progress |
+| M6 · Hosting and handoff | 2 h | Publish the approved source, verify the [live app](https://waterguard-sangami.streamlit.app/) and four scenarios, and record [results and timing limits](FINAL_VERIFICATION.md). | Completed |
 
 At each review, stop and obtain approval for the next milestone. Use Not Started, In Progress, Completed, Blocked or Awaiting Approval. Record evidence in [Test report](TEST_REPORT.md) and summarize the handoff in [Progress](../PROGRESS.md). If time is tight, simplify styling and optional export refinements first. Discuss any reduction in required functionality with the developer.
 

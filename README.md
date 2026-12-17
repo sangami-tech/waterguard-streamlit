@@ -4,7 +4,11 @@ Water Guard simulates water use in one residential building with five virtual fl
 
 Each session generates its own synthetic readings. The app validates every interval, runs a trained Isolation Forest, applies independent detection rules and shows the evidence behind each warning. An unexplained loss cannot establish theft.
 
-**Deployment status** — This version is prepared for free Streamlit Community Cloud hosting. A verified public demo link is pending. See the [deployment guide](docs/DEPLOYMENT.md), [final verification](docs/FINAL_VERIFICATION.md), [security review](docs/SECURITY_REVIEW.md) and [test results](docs/TEST_REPORT.md).
+**[Open the live Water Guard demo](https://waterguard-sangami.streamlit.app/)** · Free Streamlit Community Cloud hosting · Synthetic data only
+
+Choose **Automatic** and click **Start** once. A zero reading can occur when all five virtual flats are idle. Watch the simulated clock and trend line for the next update. **Pause** before reviewing **History** or saving your CSVs. A sleeping app may take longer to open.
+
+See the [deployment guide](docs/DEPLOYMENT.md), [final verification](docs/FINAL_VERIFICATION.md), [security review](docs/SECURITY_REVIEW.md) and [test results](docs/TEST_REPORT.md).
 
 Use `waterguard:m5-patched` for new runs. The original `waterguard:m5` on port 8503 and pre-update Windows environments still use the old libraries. Save any session CSVs before stopping them. Updating files on disk does not upgrade a running server.
 

@@ -2,6 +2,8 @@
 
 ## Streamlit Community Cloud · M6
 
+**[Open the public dashboard](https://waterguard-sangami.streamlit.app/)**. The deployment was verified on 17 December 2026. Use this link to view the app. The creation steps below are for reproducing the setup.
+
 The approved free host is [Streamlit Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud). It builds from GitHub and supplies the operating system. It does not run the local Docker image. A signed-in workspace must have capacity for a public app. Stop if the service asks for payment or offers only a paid plan.
 
 | Deployment field | Value |
@@ -13,7 +15,7 @@ The approved free host is [Streamlit Community Cloud](https://docs.streamlit.io/
 | Visibility | Public |
 | Dependencies | [requirements.txt](../requirements.txt) in the repository root |
 | Secrets | Leave empty |
-| App URL | Choose an available subdomain or accept the suggested one. Copy the actual HTTPS link after startup. |
+| App URL | [waterguard-sangami.streamlit.app](https://waterguard-sangami.streamlit.app/) |
 
 ### First publication
 

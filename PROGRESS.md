@@ -2,7 +2,7 @@
 
 ## MILESTONE: M6 — Cloud deployment and final verification
 
-**STATUS: In Progress** · 17 December 2026
+**STATUS: Completed** · 17 December 2026
 
 ### OBJECTIVE
 
@@ -10,7 +10,9 @@ Publish the tested source to a separate GitHub repository, use free Streamlit Co
 
 ### COMPLETED ACTIVITIES
 
-Confirmed the patched image and dependencies, reproduced both synthetic datasets, ran the Windows and Linux tests, created the approved public repository and checked a clean export of the staged source. Verified local startup, static artwork and a WebSocket connection. See [final verification](docs/FINAL_VERIFICATION.md).
+The owner launched [Water Guard](https://waterguard-sangami.streamlit.app/) on free Streamlit Community Cloud. Fresh anonymous sessions verified HTTPS, the server health response, matching artwork, secure WebSocket communication, all four scenarios, four views, pause, reset, isolation and both CSV downloads. The owner supplied the browser screenshot. The hosted runtime reported Streamlit 1.68.0 and Python 3.12.16 on Linux.
+
+Confirmed the patched image and dependencies, reproduced both synthetic datasets, ran the Windows and Linux tests, created the approved public repository and checked a clean export of the staged source. Verified local startup, static artwork and a WebSocket connection. Published [8e6e6ab](https://github.com/sangami-tech/waterguard-streamlit/commit/8e6e6ab37b484643066bb82751fe4eb9ca27b7a9) to main. Checked all 42 public paths and blob IDs without authentication. See [final verification](docs/FINAL_VERIFICATION.md).
 
 ### FILES CREATED
 
@@ -35,33 +37,39 @@ git ls-remote origin
 .\.m5-check\.venv\Scripts\python.exe evaluate.py
 git checkout-index --all --prefix=.m5-check/m6-source/
 git diff --cached --check
+git push --set-upstream origin main
+git ls-remote origin refs/heads/main
+git ls-tree -r HEAD --format='%(objectname) %(path)'
+git diff --check
 ```
 
 Used explicit paths for staging. Also ran `python -m pytest -q -p no:cacheprovider` against the exported files in both patched environments. Linux used a read-only source mount, separate test libraries and disabled networking. A temporary container ran `python -m streamlit run app.py` on a host loopback port for HTTP, WebSocket and asset checks.
 
+Hosted checks used PowerShell `Invoke-WebRequest` and a Python test client in the isolated verification environment. The public landing page and the Streamlit service use different paths. The service health endpoint under `/~/+/_stcore/health` returned `ok`. The client used the Streamlit protocol to request 37 consecutive updates, start a second independent session and retrieve the download URLs returned by the application. Compared both downloaded files by SHA-256 against independent Windows and Linux replays.
+
 ### TEST RESULTS
 
-All four suite runs passed 105 tests each. The exported source passed in 9.71 seconds on Linux and 12.17 seconds on Windows. Both offline CSVs matched. HTTP, health, image hash and local WebSocket checks passed. Hosted tests have not yet run.
+All four suite runs passed 105 tests each. The exported source passed in 9.71 seconds on Linux and 12.17 seconds on Windows. Both offline CSVs matched. HTTP, health, image hash and local WebSocket checks passed. The hosted replay included 37 readings and six events, with expected leakage, suspicious water loss and overuse evidence. Both downloads matched the independent replays after normalizing Windows line endings. See the [timings and checksums](docs/FINAL_VERIFICATION.md).
 
 ### ACCEPTANCE CRITERIA
 
-17 Passed and 1 Not Tested. AC15 requires a verified hosted URL. The [test report](docs/TEST_REPORT.md) separates local performance from hosted timing.
+18 Passed under the [documented conditions](docs/TEST_REPORT.md). AC15 passed using the public URL and live application responses. AC18 uses the measured local browser conditions. Hosted response timings are reported separately.
 
 ### KNOWN ISSUES AND BLOCKERS
 
-The previous security review records residual Debian findings. Hosting uses a separate managed environment. The original environment inventory file remains unavailable. Actual versions were checked directly. Community Cloud sign-in and workspace capacity must be verified in the owner's session.
+The original environment inventory file remains unavailable. Actual runtime versions were checked directly. The local Docker review records 36 remaining Debian findings, including one high. Hosting uses a separate managed environment. Browser automation was unavailable, so hosted browser paint, visible update intervals and cold startup remain unmeasured. No load test was performed.
 
 ### REMAINING WORK
 
-Verify the published source and public deployment. Complete hosted checks and update the README, final report and acceptance register. Allow about 30–60 minutes after access is available, plus any build troubleshooting.
+No implementation milestones remain. Review the public demo and the final report. Recheck dependencies and repeat the security scan on future builds.
 
 ### NEXT PROPOSED MILESTONE
 
-Finish M6 and stop for final review.
+None. M6 is the final approved milestone.
 
 ### USER APPROVAL REQUIRED
 
-M5 was approved. Explicit permission was received for this public GitHub repository, source push and free public Community Cloud deployment. No further approval is needed for those actions within the agreed scope. Account authentication remains with the owner.
+The owner approved the new repository, source push and free public deployment. Please review the completed M6 evidence. Further changes or publication require the owner's authorization.
 
 ## MILESTONE: M5 — Local Docker security follow-up
 
