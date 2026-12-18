@@ -3,21 +3,14 @@
 from time import monotonic
 
 import streamlit as st
-from streamlit.delta_generator import DeltaGenerator
 
 from config import REFRESH_SECONDS
 from modules import dashboard
 from modules.simulator import Scenario
 from modules.storage import SimulationSession
+from modules.timing import TimingMode
 
 st.set_page_config(page_title="Water Guard", page_icon="💧", layout="wide")
-
-SCENARIOS = {
-    "Normal usage": Scenario.NORMAL,
-    "Leakage": Scenario.LEAKAGE,
-    "Suspected theft": Scenario.SUSPECTED_THEFT,
-    "Overuse": Scenario.OVERUSE,
-}
 
 
 def reset() -> None:
@@ -31,34 +24,36 @@ def start() -> None:
     st.session_state.simulation.start(monotonic())
 
 
-def controls(session: SimulationSession) -> tuple[Scenario | None, DeltaGenerator]:
+def controls(session: SimulationSession) -> Scenario | None:
     """Keep the controls outside the timer fragment so inputs stay interactive."""
     manual = None
-    with st.container(key="controls", horizontal=True, vertical_alignment="center"):
-        mode = st.selectbox(
-            "Simulation mode", ["Manual", "Automatic"], key="mode",
-            width=143, label_visibility="collapsed",
+    with st.container(key="controls", horizontal=True, vertical_alignment="bottom"):
+        timing = st.selectbox(
+            "Timing Mode", [mode.value for mode in TimingMode], key="timing",
+            width=241, disabled=session.timer.locked,
+            help="Reset to switch clocks. Save your CSV files first.",
         )
-        st.html('<div class="wg-label">Simulation Scenario</div>')
+        session.timer.select(TimingMode(timing))
+        mode = st.selectbox(
+            "Simulation Mode", ["Manual", "Automatic"], key="mode", width=155,
+        )
         if mode == "Manual":
             label = st.selectbox(
-                "Simulation scenario", list(SCENARIOS), key="scenario",
-                width=222, label_visibility="collapsed",
+                "Simulation Scenario", list(dashboard.SCENARIOS), key="scenario", width=195,
             )
-            manual = SCENARIOS[label]
+            manual = dashboard.SCENARIOS[label]
         else:
             st.selectbox(
-                "Simulation scenario", ["All scenarios"], key="all_scenarios",
-                width=222, label_visibility="collapsed", disabled=True,
+                "Simulation Scenario", ["All scenarios"], key="all_scenarios",
+                width=195, disabled=True,
             )
         st.button("Start", icon=":material/play_arrow:", key="start", on_click=start,
                   disabled=session.running)
         st.button("Pause", icon=":material/pause:", key="pause", on_click=session.pause,
                   disabled=not session.running)
         st.button("Reset", icon=":material/restart_alt:", key="reset", on_click=reset,
-                  help="Clear readings and alerts and restart the simulated clock.")
-        clock = st.empty()
-    return manual, clock
+                  help="Download your CSVs first. Reset clears all readings, totals and alerts.")
+    return manual
 
 
 def main() -> None:
@@ -70,7 +65,7 @@ def main() -> None:
     dashboard.header()
     page = dashboard.navigation()
     dashboard.page_title(page, session)
-    manual, clock = controls(session)
+    manual = controls(session)
 
     @st.fragment(run_every=REFRESH_SECONDS if session.running else None)
     def render_live() -> None:
@@ -83,11 +78,8 @@ def main() -> None:
         if state.update_failed:
             st.error("Simulation paused. The next reading could not be processed. "
                      "Your previous data are safe. Press Start to retry or Reset to clear.")
-        caption = "Simulated time"
-        if session.readings and manual is None:
-            current = session.readings[-1].scenario
-            caption = next(label for label, scenario in SCENARIOS.items() if scenario == current)
-        clock.html(f'<div class="wg-clock">{caption} <b>{session.clock:%H:%M}</b></div>')
+        current = session.readings[-1].scenario if session.readings else manual
+        dashboard.clock_line(session, current)
         dashboard.render(page, session)
 
     render_live()

@@ -11,3 +11,5 @@ __pycache__/
 *.p12
 *.log
 .streamlit/secrets.toml
+# Local review reports, internship materials and distribution archives
+/output/

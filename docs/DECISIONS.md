@@ -1,5 +1,29 @@
 # Decision log
 
+## Timing enhancement M5 and M6 · 18 December 2026
+
+- Retain the M5-tested application and dependency pins. The owner verified the Docker dashboard manually and approved M5. Use the [handover](HANDOVER.md) for the current algorithms and the [test report](TEST_REPORT.md) for results.
+- Prepare a source-only release snapshot from reviewed paths including the new clock, tests and guides. Keep local review artifacts under ignored `output/`. The archive is a transfer copy and creates no Git history.
+- Keep the existing Streamlit site and repository. A push to the deployed branch may update the site immediately. [Publication](DEPLOYMENT.md) needs explicit approval for both actions. The GitHub baseline, original cloud checks and older image scans remain dated evidence only.
+
+## Timing enhancement M4 · 18 December 2026
+
+- Label readings with the simulation mode and scenario that generated them. A new selector choice applies to the next reading. Use the last accepted measurement for all four views. Keep scenario labels outside the model and detection rules.
+- Use the selected clock for the 30-minute peak. Exclude a reading exactly 30 minutes old. Keep peak candidates separately so the 500-row export limit cannot shorten the peak window. Leave a break in the real-time trend across a pause.
+- Preserve the original three-reading rule, 2 L/min tolerance, 2 bar pressure boundary and 500 L daily limit. Keep first-event evidence in timestamp order, including an overuse event at midnight that precedes a later loss in the same interval. Active alerts still show current evidence.
+- Show recent history first on screen. Export oldest first, with the clock, IST offset and virtual data source. Use Pause for a consistent pair of snapshots. No change to the model, training data or hosting.
+
+## Timing enhancement M3 · 18 December 2026
+
+- Keep the simulator’s per-interval probability model, draw order and numeric ranges. Each live session owns one fresh `Random()` stream. Retain fixed seeds for repeatable examples, tests, normal training, evaluation and model fitting. See the [simulator guide](SIMULATOR_GUIDE.md).
+- Validate a generated batch against the selected start and duration even on the first update or after a pause. A rejected batch leaves the prior measurements and random stream intact.
+- Carry each meter’s rounding remainder into the next addition. This keeps a steady 20 L/min over 25 minutes at exactly 500 L. Keep the strict greater-than limit, nine-decimal totals, separate daily and session totals, and IST midnight allocation.
+- These decisions concern the local M3 review. The previously released version and the outstanding later milestones have separate approval states.
+
+## Original release decisions
+
+The entries below describe the original release. Live timing, random generation and local ports have since changed. The fixed clock and seeds still apply to offline examples.
+
 ## M0 · 16 December 2026
 
 ### Sources inspected

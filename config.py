@@ -11,7 +11,9 @@ LOW_PRESSURE_BAR = 2.0
 PERSISTENCE_READINGS = 3
 MAX_HISTORY_BATCHES = 500
 MAX_HISTORY_ALERTS = 100
+PEAK_WINDOW_MINUTES = 30
 
+# Offline examples and repeatable tests only. Live sessions read the IST clock.
 SIMULATION_SEED = 42
 SIMULATION_START = datetime(2026, 1, 1, 7, 0)
 OVERUSE_FLAT = "A103"

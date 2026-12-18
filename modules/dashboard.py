@@ -15,12 +15,23 @@ from config import (
     IMBALANCE_TOLERANCE_LPM,
     MAX_HISTORY_ALERTS,
     MAX_HISTORY_BATCHES,
+    PEAK_WINDOW_MINUTES,
     PERSISTENCE_READINGS,
     REFRESH_SECONDS,
     SIMULATED_MINUTES,
 )
 from modules.detector import Alert
+from modules.simulator import Scenario
 from modules.storage import SimulationSession
+from modules.timing import TimingMode
+
+SCENARIOS = {
+    "Normal usage": Scenario.NORMAL,
+    "Leakage": Scenario.LEAKAGE,
+    "Suspected theft": Scenario.SUSPECTED_THEFT,
+    "Overuse": Scenario.OVERUSE,
+}
+SCENARIO_LABELS = {scenario: label for label, scenario in SCENARIOS.items()}
 
 PAGES = {
     "Overview": ("Water Overview", "grid_view", "drop"),
@@ -97,6 +108,32 @@ def page_title(page: str, session: SimulationSession) -> None:
         </div>""")
 
 
+def time_label(session: SimulationSession) -> str:
+    """Describe the clock even when a table is scrolled away from the controls."""
+    return "Simulated IST" if session.timer.mode == TimingMode.DEMO else "IST"
+
+
+def clock_line(session: SimulationSession, scenario: Scenario | None) -> None:
+    """Keep the timestamp and its meaning visible on all four pages."""
+    demo = session.timer.mode == TimingMode.DEMO
+    label = "Simulated time" if demo else "Real time"
+    if not session.running and session.readings:
+        label += " at last reading"
+    action = "Save CSVs before Reset. Reset unlocks Timing Mode." if session.timer.locked else (
+        "Start uses the current date and time in India."
+    )
+    scenario_label = "Current scenario" if session.running else "Last scenario"
+    if not session.readings:
+        scenario_label = "Scenario"
+    caption = SCENARIO_LABELS[scenario] if scenario is not None else "Automatic selection"
+    st.html(f"""
+        <div class="wg-clock">
+          <span>{label} · <b>{session.clock:%d %b %Y, %H:%M:%S} IST</b></span>
+          <span>Virtual IoT · {scenario_label} · <b>{escape(caption)}</b></span>
+          <span>{action}</span>
+        </div>""")
+
+
 def summary(row: pd.Series | None) -> None:
     """A dash means the session has no readings. Zero means the flow was idle."""
     def flow(field: str) -> str:
@@ -133,38 +170,56 @@ def chart_layout(figure: go.Figure) -> None:
     )
 
 
-def trend_figure(recent: pd.DataFrame) -> go.Figure:
+def trend_figure(recent: pd.DataFrame, clock_label: str) -> go.Figure:
     """Compare the two meters at the same end-of-interval timestamps."""
     figure = go.Figure()
-    for label, field, color, dash in (
-        ("Water supply", "main_lpm", "#0758ce", "solid"),
-        ("Consumption", "recorded_lpm", "#008268", "dash"),
+    # Plot the IST wall times without browser conversion to a different local zone.
+    starts = recent.timestamp.dt.tz_localize(None).tolist()
+    observed = recent.observed.dt.tz_localize(None).tolist()
+    times, supply, recorded = [], [], []
+    for i, (start, end, main, used) in enumerate(zip(
+        starts, observed, recent.main_lpm, recent.recorded_lpm, strict=True
+    )):
+        if i and start > observed[i - 1]:
+            # Leave a visible gap across a pause without adding a history row.
+            times.append(start)
+            supply.append(None)
+            recorded.append(None)
+        times.append(end)
+        supply.append(main)
+        recorded.append(used)
+    show_markers = len(observed) <= 60
+    for label, values, color, dash in (
+        ("Water supply", supply, "#0758ce", "solid"),
+        ("Consumption", recorded, "#008268", "dash"),
     ):
         figure.add_scatter(
-            x=recent.observed.tolist(), y=recent[field].tolist(), name=label,
-            mode="lines+markers", line=dict(color=color, width=3, dash=dash),
+            x=times, y=values, name=label, connectgaps=False,
+            mode="lines+markers" if show_markers else "lines",
+            line=dict(color=color, width=3, dash=dash),
             marker=dict(color="white", line=dict(color=color, width=2), size=7),
-            fill="tozeroy" if field == "main_lpm" else "none", fillcolor="#dcefff",
+            fill="tozeroy" if values is supply and len(times) == len(observed) else "none",
+            fillcolor="#dcefff",
             hovertemplate="%{y:.2f} L/min<extra></extra>",
         )
     chart_layout(figure)
-    figure.update_xaxes(tickformat="%H:%M", hoverformat="%H:%M", nticks=6)
+    figure.update_xaxes(tickformat="%H:%M:%S", hoverformat=f"%d %b %Y, %H:%M:%S {clock_label}",
+                        nticks=5)
     # Plotly otherwise invents several sub-minute ticks around a single point.
     if len(recent) <= 6:
-        figure.update_xaxes(tickmode="array", tickvals=recent.observed.tolist())
+        figure.update_xaxes(tickmode="array", tickvals=observed)
     if recent[["main_lpm", "recorded_lpm"]].max().max() == 0:
         figure.update_yaxes(range=[0, 1])
     return figure
 
 
-def flat_figure(recent: pd.DataFrame) -> go.Figure:
+def flat_figure(recent: pd.DataFrame, peaks: list[float]) -> go.Figure:
     """Keep idle flats visible by comparing current flow with the recent peak."""
     fields = [f"{flat}_lpm" for flat in FLAT_IDS]
     current = recent.iloc[-1][fields].tolist()
-    peaks = recent[fields].max().tolist()
     figure = go.Figure()
     for label, flows, color in (
-        ("30-min peak", peaks, "#bcdcff"),
+        (f"{PEAK_WINDOW_MINUTES}-min peak", peaks, "#bcdcff"),
         ("Current flow", current, "#0676d9"),
     ):
         figure.add_bar(
@@ -185,13 +240,14 @@ def heading(symbol: str, title: str, subtitle: str) -> None:
     st.html(f'<div class="wg-heading">{icon(symbol)}<div><h2>{title}</h2>{subtitle}</div></div>')
 
 
-def charts(history: pd.DataFrame) -> None:
+def charts(history: pd.DataFrame, session: SimulationSession) -> None:
     left, right = st.columns(2, gap="small")
-    for column, key, symbol, title, note, figure in (
+    clock_type = time_label(session)
+    for column, key, symbol, title, note in (
         (left, "trend", "trend", "Water Flow Trend",
-         "Supply vs. recorded consumption", trend_figure),
+         f"Supply vs. recorded consumption · {clock_type}"),
         (right, "flats", "bars", "Flat Consumption",
-         "Current flow and recent peak · L/min", flat_figure),
+         f"Current flow and {PEAK_WINDOW_MINUTES}-minute peak · L/min"),
     ):
         with column, st.container(key=f"panel_{key}", gap=None):
             heading(symbol, title, note)
@@ -200,19 +256,26 @@ def charts(history: pd.DataFrame) -> None:
                            else "Waiting for the five flat meters")
                 st.html(f'<div class="wg-empty">{icon(symbol)}{message}</div>')
             else:
-                st.plotly_chart(figure(history), theme=None, key=key,
+                if key == "trend":
+                    figure = trend_figure(history, clock_type)
+                else:
+                    figure = flat_figure(history, session.peaks)
+                st.plotly_chart(figure, theme=None, key=key,
                                 config={"displayModeBar": False})
 
 
-def health(row: pd.Series | None, active: tuple[Alert, ...]) -> None:
+def health(row: pd.Series | None, active: tuple[Alert, ...], session: SimulationSession) -> None:
     """Show the actual active evidence, including simultaneous events."""
     if row is None:
+        ready = "Waiting for the first reading" if session.running else "Ready to simulate"
+        timing = (f"Each update represents {SIMULATED_MINUTES} simulated minutes."
+                  if session.timer.mode == TimingMode.DEMO else
+                  "Consumption uses actual elapsed time.")
         st.html(f"""
             <section class="wg-health ready">
               <div class="wg-sign">{icon("clock")}</div>
-              <div><h2>Ready to simulate</h2>
-                <div>Choose a scenario and press <b>Start</b>. Each {REFRESH_SECONDS}-second
-                update represents {SIMULATED_MINUTES} minutes of water use.</div>
+              <div><h2>{ready}</h2>
+                <div>Readings update about every {REFRESH_SECONDS} seconds. {timing}</div>
               </div>
             </section>""")
         return
@@ -242,7 +305,7 @@ def health(row: pd.Series | None, active: tuple[Alert, ...]) -> None:
         </section>""")
 
 
-def flat_monitoring(row: pd.Series | None) -> None:
+def flat_monitoring(row: pd.Series | None, clock_label: str) -> None:
     """Render all five flats with a common limit and explicit status text."""
     rows = []
     for flat in FLAT_IDS:
@@ -260,7 +323,8 @@ def flat_monitoring(row: pd.Series | None) -> None:
             <td><strong class="wg-pill {'warn' if over else 'good'}">
             {status}</strong></td></tr>""")
     with st.container(key="panel_usage"):
-        heading("building", "Daily consumption", "Litres used today · Resets at simulated midnight")
+        day = f"{row.observed:%d %b %Y} · " if row is not None else ""
+        heading("building", "Daily consumption", f"{day}{clock_label} · Daily litres reset at midnight")
         st.html(f"""
             <div class="wg-scroll"><table class="wg-table">
             <thead><tr><th>Flat</th><th>Flow (L/min)</th><th>Used (L)</th>
@@ -268,7 +332,7 @@ def flat_monitoring(row: pd.Series | None) -> None:
             <tbody>{''.join(rows)}</tbody></table></div>""")
 
 
-def events(alerts: Iterable[Alert], empty_message: str) -> None:
+def events(alerts: Iterable[Alert], empty_message: str, clock_label: str) -> None:
     """Render structured alerts. The event time and the latest evidence may differ."""
     articles = []
     for alert in alerts:
@@ -278,7 +342,7 @@ def events(alerts: Iterable[Alert], empty_message: str) -> None:
             <article class="wg-event">
               <strong class="wg-pill {tone}">{escape(alert.severity)}</strong>
               <div><strong>{escape(title)}</strong><div>{escape(alert.explanation)}</div></div>
-              <time>{alert.timestamp:%d %b %Y, %H:%M}</time>
+              <time>{alert.timestamp:%d %b %Y, %H:%M:%S} {clock_label}</time>
             </article>""")
     if articles:
         st.html(f'<div class="wg-scroll" tabindex="0">{"".join(articles)}</div>')
@@ -288,10 +352,11 @@ def events(alerts: Iterable[Alert], empty_message: str) -> None:
 
 def history_table(session: SimulationSession) -> None:
     """Download a snapshot of each retained history without triggering a rerun."""
+    clock_label = time_label(session)
     with st.container(key="panel_history"):
         heading("clock", "Session history",
                 f"Up to {MAX_HISTORY_BATCHES} readings and {MAX_HISTORY_ALERTS} events · "
-                "Download before resetting or ending this session.")
+                "Pause before downloading both CSVs for the same snapshot.")
         with st.container(horizontal=True):
             st.download_button(
                 "Download readings CSV", session.readings_csv(), "waterguard-readings.csv",
@@ -307,12 +372,14 @@ def history_table(session: SimulationSession) -> None:
                 f"{len(session.readings)} retained · Latest first · Flows in L/min · Pressure in bar")
         if session.readings:
             fields = {
-                "observed": "Time", "main_lpm": "Supply", "recorded_lpm": "Recorded",
+                "observed": "Time", "simulation_mode": "Mode", "simulated_scenario": "Scenario",
+                "main_lpm": "Supply", "recorded_lpm": "Recorded",
                 "imbalance_lpm": "Gap", "pressure_bar": "Pressure",
                 **{f"{flat}_lpm": flat for flat in FLAT_IDS}, "status": "Status",
             }
             rows = session.frame()[list(fields)].iloc[::-1].rename(columns=fields)
-            rows["Time"] = rows.Time.dt.strftime("%d %b %Y, %H:%M")
+            rows["Time"] = rows.Time.dt.strftime(f"%d %b %Y, %H:%M:%S {clock_label}")
+            rows["Scenario"] = rows.Scenario.map(SCENARIO_LABELS)
             table = rows.to_html(index=False, border=0, classes="wg-table",
                                  float_format="{:.2f}".format)
             st.html(f'<div class="wg-scroll" tabindex="0">{table}</div>')
@@ -320,36 +387,33 @@ def history_table(session: SimulationSession) -> None:
             st.info("No readings yet. Press Start to begin the simulation.")
     with st.container(key="panel_log"):
         heading("bell", "Alert history", f"{len(session.alerts)} retained · One entry per new event")
-        events(reversed(session.alerts), "No alerts have been recorded yet.")
+        events(reversed(session.alerts), "No alerts have been recorded yet.", clock_label)
 
 
 def render(page: str, session: SimulationSession) -> None:
     """Render a consistent view of the latest accepted interval."""
     active = session.detection.active if session.detection else ()
     if page in ("Overview", "Flat Monitoring"):
-        history = session.frame(limit=max(1, 30 // SIMULATED_MINUTES) if page == "Overview" else 1)
+        history = session.trend() if page == "Overview" else session.frame(limit=1)
         row = None if history.empty else history.iloc[-1]
         if page == "Overview":
             summary(row)
-            charts(history)
+            charts(history, session)
         else:
-            flat_monitoring(row)
-        health(row, active)
+            flat_monitoring(row, time_label(session))
+        health(row, active, session)
     elif page == "Alerts":
         with st.container(key="panel_alerts"):
             heading("warning", "Active alerts", "Current evidence from the latest reading")
-            events(active, "No active alerts." if session.readings else "Press Start to check readings.")
+            events(active, "No active alerts." if session.readings else "Press Start to check readings.",
+                   time_label(session))
         with st.container(key="panel_log"):
             heading("bell", "Recent alerts", "Evidence when each event first appeared")
-            events(reversed(session.alerts), "No alerts have been recorded yet.")
+            events(reversed(session.alerts), "No alerts have been recorded yet.", time_label(session))
     else:
         history_table(session)
 
-    context = "Virtual IoT simulation"
-    if session.readings:
-        last = session.readings[-1].scenario.value.replace("_", " ").capitalize()
-        context += f" · Last scenario — {escape(last)}"
     st.html(f"""
         <div class="wg-footer"><strong>WATER GUARD</strong> &nbsp; | &nbsp; Smart Water Management
-        <div>{context} · Simulated time {session.clock:%d %b %Y, %H:%M}</div></div>
+        <div>Virtual IoT simulation · {session.timer.mode.value} · {session.clock:%d %b %Y, %H:%M:%S} IST</div></div>
         """)

@@ -1,5 +1,7 @@
 # Water Guard final verification
 
+> **Historical record of the first release.** The fixed timestamps, seeded readings and cloud results below were observed on 17 December. For the timing update see [deployment readiness](DEPLOYMENT_READINESS.md). The update has only been verified locally.
+
 **17 December 2026 · M6 completed · 18 of 18 acceptance criteria passed under the documented conditions**
 
 **[Open Water Guard](https://waterguard-sangami.streamlit.app/)** · [Public source](https://github.com/sangami-tech/waterguard-streamlit) · [Deployment instructions](DEPLOYMENT.md)

@@ -4,15 +4,11 @@ Water Guard simulates water use in one residential building with five virtual fl
 
 Each session generates its own synthetic readings. The app validates every interval, runs a trained Isolation Forest, applies independent detection rules and shows the evidence behind each warning. An unexplained loss cannot establish theft.
 
-**[Open the live Water Guard demo](https://waterguard-sangami.streamlit.app/)** · Free Streamlit Community Cloud hosting · Synthetic data only
+**Timing enhancement · local release candidate, 18 December 2026.** Start with the [project handover](docs/HANDOVER.md), [deployment readiness report](docs/DEPLOYMENT_READINESS.md) and [local Docker preview](http://127.0.0.1:8509/). The [existing public app](https://waterguard-sangami.streamlit.app/) was verified for the earlier release. The timing update awaits approval.
 
-Choose **Automatic** and click **Start** once. A zero reading can occur when all five virtual flats are idle. Watch the simulated clock and trend line for the next update. **Pause** before reviewing **History** or saving your CSVs. A sleeping app may take longer to open.
+For a short demonstration, choose **Accelerated Demo Mode → Automatic → Start**. In **Real-Time Mode**, the default, the clock follows active elapsed time in India. Both modes use virtual sensors. The first reading arrives after a scheduled refresh. Idle flats can show zero. Save your CSVs before Reset or closing the tab.
 
-See the [deployment guide](docs/DEPLOYMENT.md), [final verification](docs/FINAL_VERIFICATION.md), [security review](docs/SECURITY_REVIEW.md) and [test results](docs/TEST_REPORT.md).
-
-Use `waterguard:m5-patched` for new runs. The original `waterguard:m5` on port 8503 and pre-update Windows environments still use the old libraries. Save any session CSVs before stopping them. Updating files on disk does not upgrade a running server.
-
-For a demo, open the dashboard ahead of time. In the original local timing study, the first page took about 11 seconds to show **System ready**. Once started, readings typically refreshed about every two seconds. Hosted timings need a separate check.
+The full suite passed 151 tests. In local browser runs, clock changes averaged about two seconds apart. On first use in fresh containers both charts took 6.02–6.52 seconds after Start. See [test results](docs/TEST_REPORT.md) for the conditions and [deployment instructions](docs/DEPLOYMENT.md) for the existing site.
 
 ## Run Water Guard in PowerShell
 
@@ -37,39 +33,43 @@ If port 8501 is busy, add `--server.port=8502` to the Streamlit command and open
 
 ## Run Water Guard in Docker
 
-Use Docker Desktop with its Linux engine running. In PowerShell, open the project folder. The first build downloads the Python base image and runtime packages. You can skip the Windows virtual environment for the container.
+The tested Windows host uses Docker Desktop in Linux mode. Check for the local preview before building. Open [port 8509](http://127.0.0.1:8509/) if it is running. If it exists but is stopped, use `docker start waterguard-timing-m5`.
 
-If the patched container already exists, check it with `docker ps -a --filter name=waterguard-m5-patched`. Run `docker start waterguard-m5-patched` if it is stopped. For a first build and launch, run these commands.
+```powershell
+docker ps -a --filter name=waterguard-timing-m5
+```
+
+For a first build in a fresh checkout, use a free port and unused container name. The image builds its own Python environment.
 
 ```powershell
 Set-Location C:\WaterGuard
 docker info --format '{{.OSType}}'
-docker build --pull --no-cache -t waterguard:m5-patched .
-docker run --detach --name waterguard-m5-patched --publish 127.0.0.1:8505:8501 waterguard:m5-patched
-docker ps --filter name=waterguard-m5-patched
+docker build -t waterguard:timing-m5 .
+docker run --detach --name waterguard-timing-m5 --publish 127.0.0.1:8509:8501 waterguard:timing-m5
+docker inspect --format '{{.State.Health.Status}}' waterguard-timing-m5
 ```
 
-When the container is healthy, open [Water Guard in Docker](http://127.0.0.1:8505). Press **Start** to check the readings. The host binding limits access to this computer. A rebuilt image needs a new container. Restarting an existing container keeps its original image.
+Wait for `healthy`, then start a simulation. Save needed downloads before `docker stop waterguard-timing-m5`. Restarting reuses the original image. Use a new name, tag and port to test a different build alongside it. See [Docker configuration](docs/DEPLOYMENT.md#local-docker-configuration).
 
-Save any CSVs you need and run `docker stop waterguard-m5-patched` to stop this container. See [local verification and troubleshooting](docs/DEPLOYMENT.md) for health checks and logs.
+## Review the local timing enhancement
 
-## Review the dashboard
+Use the current local source or the timing image on port 8509. Earlier containers and screenshots can show a fixed starting clock.
 
-1. Select **Automatic** and press **Start**. The first run begins at 07:00 on 1 January 2026 in simulated time. A new reading represents two simulated minutes. The dashboard requests an update every two seconds while running.
-2. On **Overview**, hover over the supply and recorded flow lines. The solid bars show the five current flows. The pale bars show peaks over the latest 30 simulated minutes, or the available part of that window.
-3. At 07:16, **Pause** to inspect the first suspected leakage warning. Look for a 7.96 L/min gap, 1.58 bar pressure and three consecutive gaps above tolerance. **Start** resumes. Automatic mode cycles through all four scenarios.
-4. For an independent example, press **Reset**, select **Manual**, choose a scenario and press **Start**. With the default seed, Leakage and Suspected theft produce specific warnings on the third reading. Overuse takes 14 readings to reach 501.34 L for A103. A general advisory can appear earlier. The suspected theft simulation demonstrates unexplained loss. Its cause remains unknown.
+1. Select **Real-Time Mode** (default) for elapsed IST time or **Accelerated Demo Mode** for two simulated minutes per update. Choose **Automatic** and press **Start**. Both start at the current Indian time and request readings about every two seconds. All sensors are virtual.
+2. On **Overview**, hover over the supply and recorded flow lines. The pale bars show each flat's peak over the last 30 minutes on the selected clock. The line chart uses retained readings in that window and leaves a break across real-time pauses.
+3. After eight Automatic readings, **Pause** to inspect the first suspected leakage warning. Look for three consecutive gaps above 2 L/min and pressure below 2 bar. **Start** resumes. Automatic mode cycles through all four scenarios.
+4. For an independent example, save any CSVs, press **Reset**, select **Manual**, choose a scenario and press **Start**. Leakage and Suspected theft produce specific warnings on the third reading. Suspicious water loss leaves the cause unknown. For overuse, run 16 accelerated updates on the same date to exceed 500 L for A103. Live readings vary. A general advisory can appear earlier.
 5. Open **Flat Monitoring** for daily litres and the 500 L limit. **Alerts** shows both current evidence and the original evidence for each event. **History** shows retained readings and events, newest first.
 
-Switching scenarios affects the next reading. The clock, evidence streak and usage totals continue. Daily totals reset at simulated midnight. **Reset** stops the run, clears its history and totals and restores the original clock, seed and automatic sequence. It keeps the selected page and controls.
+Switching scenarios affects the next reading. The clock, evidence streak and usage totals continue. Daily litres reset at midnight on the selected clock. **Reset** stops the run, clears its history and totals, restarts the automatic sequence and unlocks Timing Mode. The selected page and controls remain. A new run uses fresh random draws.
 
 ### Save your session
 
-**Pause** for matching snapshots, then open **History**. Each download becomes available when it has data.
+**Pause** for matching snapshots, then open **History**. Each download becomes available when it has data. Both files include the timing mode, time zone, IST offset and virtual data source. In the readings file, `timestamp` starts an interval and `observed` ends it. In the alerts file, `timestamp` records the first event time.
 
 | Download | Contents in chronological order |
 | --- | --- |
-| **Download readings CSV** | Up to 500 intervals with start and end times, meter flows, pressure, per-flat daily and cumulative litres, totals, model score, prediction, status, alert count and simulated scenario. |
+| **Download readings CSV** | Up to 500 intervals with start and end times, elapsed minutes, meter flows, pressure, per-flat daily and cumulative litres, totals, model score, prediction, status, alert count, simulation mode and scenario. |
 | **Download alerts CSV** | Up to 100 new events with timestamp, type, severity, flat and day if applicable, numerical evidence in JSON and explanation. A continuing event keeps one entry. |
 
 The app keeps the two histories separately in memory. Older entries drop out without reducing consumption totals. **Download before resetting, reloading or closing the tab.** Ending a session or restarting the server can erase its history. A new tab starts independently. The dashboard does not read or overwrite the offline evaluation files.
@@ -89,7 +89,7 @@ Run the evaluation or the full test suite from the project folder.
 | --- | --- |
 | Suspected leakage | The gap exceeded 2 L/min for three consecutive valid readings and current pressure is below 2 bar. |
 | Suspicious water loss | The same gap persisted without low pressure. Investigate the cause. |
-| Overuse | A specific flat exceeded 500 L in a simulated day. |
+| Overuse | A flat exceeded 500 L in a day on the selected clock. |
 | General anomaly | The forest found an unusual reading without a specific rule explanation. |
 
 The hybrid detector flagged **354 of 384** injected abnormal intervals and **10 of 768** normal intervals. The rules alone flagged 260 abnormal intervals and zero normal ones. A high draw can look unusual before a flat reaches the daily limit. The forest can flag it early, but only the daily total triggers an overuse warning. These results apply to this synthetic test. See the [comparison and limitations](docs/TEST_REPORT.md).
@@ -125,5 +125,7 @@ See [settings](config.py), [simulation](modules/simulator.py), [calculations](mo
 | Approved settings and synthetic ranges | [Decision log](docs/DECISIONS.md) |
 | Environment evidence and acceptance results | [Test report](docs/TEST_REPORT.md) |
 | Free hosting steps and Docker checks | [Deployment notes](docs/DEPLOYMENT.md) |
-| M6 results and open checks | [Final verification](docs/FINAL_VERIFICATION.md) |
+| Algorithms, evaluation and demo | [Handover](docs/HANDOVER.md) and [sensor guide](docs/SIMULATOR_GUIDE.md) |
+| Current release decision | [Deployment readiness](docs/DEPLOYMENT_READINESS.md) |
+| Earlier hosted release | [17 December verification](docs/FINAL_VERIFICATION.md) and [image security review](docs/SECURITY_REVIEW.md) |
 | Instructions for future Codex sessions | [Engineering instructions](AGENTS.md) |

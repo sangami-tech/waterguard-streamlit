@@ -1,5 +1,124 @@
 # Water Guard progress
 
+## Timing enhancement · Milestone 6 · Handover and deployment preparation
+
+**Status** Awaiting Approval, 18 December 2026. The owner approved M5 after manually checking the latest Docker application. This milestone prepares the existing site for a later update. No publication was requested or performed.
+
+### Handover
+
+- Added the [project handover](docs/HANDOVER.md) and [readiness report](docs/DEPLOYMENT_READINESS.md). They cover timing, random generation, algorithms, thresholds, model evaluation, limitations and the review decision. Updated the [deployment procedure](docs/DEPLOYMENT.md) for the existing free site, hosted checks and rollback.
+- Reviewed the engineering instructions and Markdown documentation against the current implementation. Updated README, the scope, development plan, architecture, decision log, simulator guide, test report, historical verification and security notes, and this progress log. Preserved earlier measurements as dated records. Marked the earlier local internship demonstration script as historical and linked the updated walkthrough. Original slides, worksheets and screenshots remain local.
+- Added the local output directory to `.gitignore`. Prepared `output/Water-Guard-M6-Source.zip` and `output/Water-Guard-M6-Deployment-Readiness.docx` for owner review. Review tooling, the isolated copy and per-file hashes stay under ignored `.m5-check/m6-timing-review/`. No runtime, dependency, test, dataset, model or architectural change was needed at M6.
+
+### Evidence and decision
+
+GitHub returned the same baseline as local HEAD, `763dd4e`. The isolated copy passed all 151 tests in 34.65 s, reproduced both saved synthetic datasets and matched the 14 packaged files in the healthy local Docker preview. See [the M6 test record](docs/TEST_REPORT.md#timing-enhancement-milestone-6-preflight) for commands and limitations.
+
+There is no known local functional blocker. The original `ENVIRONMENT.md` remains unavailable. The tested environment and versions are recorded in the reports. The updated app has no hosted result yet. The owner must approve the handover and explicitly authorize both the GitHub push and resulting public site update before publication. Recheck the remote tip and existing app configuration first. The post-release browser checks remain pending.
+
+## Timing enhancement · Milestone 5 · Regression, Docker and end-to-end verification
+
+**Status** Completed and approved, 18 December 2026. The owner approved M4 after manually verifying all four pages, both clocks, graph updates, alert generation, history and downloads. The owner then reviewed M5 and manually checked the Docker application.
+
+### Objective and activities
+
+Verified the complete local timing enhancement without changing the application, architecture, model, thresholds or dependencies. Ran the full test suite and offline benchmark on Windows. Built the current working source as `waterguard:timing-m5`, preserving the older previews. Compared the packaged files and versions to the working tree. Opened the Windows source and Docker dashboards in isolated Edge sessions, exercised the controls and inspected the resulting screenshots and downloaded files.
+
+### Results and evidence
+
+- **151 tests passed in 54.27 s** with no skipped tests. The synthetic benchmark matched the baseline. SHA-256 checks confirmed both saved CSV datasets were unchanged.
+- The [M5 Docker preview](http://127.0.0.1:8509/) is bound only to this computer. The container was healthy with zero restarts. All 14 packaged files and six pinned versions matched. The OS and package layers came from the Docker cache.
+- Playwright drove Edge through all four timing and simulation mode combinations. Visual inspection covered Overview, Flat Monitoring, Alerts, History and the reset state. Five pairs of downloaded CSV files passed independent checks across 95 readings and 14 events.
+- In three runs, average visible clock intervals ranged from 1.977 to 2.001 seconds. The longest of 36 intervals was 2.699 seconds. In two fresh Docker sessions the first number appeared within 3.710 seconds of Start. Both charts took 6.020 to 6.515 seconds on initial load. Allow extra time for charts in a demonstration.
+- Updated this log and the [test report](docs/TEST_REPORT.md#timing-enhancement-milestone-5-review), which records commands, measurements and limitations. Created the owner worksheet `output/Water-Guard-M5-Verification.docx`. Local browser scripts, screenshots, measurements and synthetic downloads are under the ignored `.m5-check/m5-dashboard-review/` directory. No application file changed in this milestone.
+
+### Limitations and next approval
+
+The desktop controller failed to initialize. Headless Edge with Playwright and manual screenshot inspection provided the browser evidence. No other browser, mobile device or cloud session was tested. The missing original `ENVIRONMENT.md` did not block verification with the installed environment. The checks found no functional regression. This build did not include a fresh security scan. No GitHub push, publication or cloud change.
+
+The owner approved M5 and requested M6 handover and preparation only. Publishing to GitHub and updating Streamlit Community Cloud require explicit permission.
+
+## Timing enhancement · Milestone 4 · Dashboard, detection, history and downloads
+
+**Status** Completed and approved, 18 December 2026. The owner verified M4 manually and authorized M5.
+
+### Objective and results
+
+Integrated both clocks across Overview, Flat Monitoring, Alerts and History. The dashboard shows the scenario behind the latest reading. Each retained reading records whether it came from Manual or Automatic selection. Both CSVs identify the clock and virtual source and include IST timestamps. The history limits remain 500 readings and 100 events. A separate 30-minute window protects peaks when older readings drop out of history.
+
+Fixed two defects. The real-time chart now leaves a gap across a pause. When one interval produces two events on opposite sides of midnight, history and the alerts CSV now agree on their time order. No change to the Isolation Forest, rule thresholds, existing automatic cycle or stack.
+
+### Changes and acceptance evidence
+
+- Updated `app.py`, `modules/dashboard.py`, `modules/detector.py` and `modules/storage.py`. Reviewed the existing local clock, controls, styling and daily totals with this integration.
+- Extended `tests/test_dashboard.py` and `tests/test_live_intervals.py`. The three focused regression cases failed before correction and passed afterward. **74 targeted tests passed in 58.07 seconds**, covering both clocks, both simulation modes, all four pages, rule and model integration, rolling peaks, retention and download contents.
+- Updated [local review instructions](README.md#review-the-local-timing-enhancement), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), this log and the [test report with commands and observations](docs/TEST_REPORT.md#timing-enhancement-milestone-4-review).
+- Created the three-page owner worksheet `output/Water-Guard-M4-Verification.docx`. The [M4 source preview](http://127.0.0.1:8508/) returned HTTP 200 and health `ok` on loopback only. Use this preview for review. The existing containers and earlier previews predate this handoff.
+
+### Limits and next approval
+
+Streamlit AppTest exercised the controls and inspected both download payloads. Browser layout, actual browser downloads, refresh measurements, the full suite and Docker verification remain outside this M4 run. No new dependency, system change, GitHub push or deployment. The original `ENVIRONMENT.md` remains unavailable. No blocker for local review.
+
+The owner approved M4 and requested M5 verification. Deployment preparation and publication remain separate.
+
+## Timing enhancement · Milestone 3 · Sensors, consumption and controls
+
+**Status** Completed and approved, 18 December 2026. M2 was approved when the owner requested M3. This review covered the local simulator and controls only.
+
+### Objective and work completed
+
+Reviewed the existing local M3 implementation of fresh session randomness, clock-based timestamps, active elapsed minutes, pause, resume, reset and midnight handling. Kept the time-of-day model, four scenarios, 37-reading sequence, Isolation Forest, detection rules and 500 L daily limit unchanged.
+
+Two new checks exposed errors. The session accepted a test meter batch with an incorrect start or duration. The processor also reported 500.00000025 L after 750 two-second readings at 20 L/min. The session now rejects a mismatched interval before committing it, and the processor carries rounding remainders separately for each meter. The strict overuse rule stays unchanged.
+
+### Files and evidence
+
+- Updated `modules/storage.py`, `modules/processing.py` and the explanatory text in `modules/simulator.py`. Added M3 checks in `tests/test_simulator.py`, `tests/test_live_intervals.py` and `tests/test_dashboard.py`. The last file checks Start, Pause, resume and Reset through Streamlit AppTest.
+- Added the [simulator and mentor guide](docs/SIMULATOR_GUIDE.md) and a local verification worksheet under `output/`. Updated this log, the [decision log](docs/DECISIONS.md) and the [M3 test report](docs/TEST_REPORT.md#timing-enhancement-milestone-3-review).
+- Five new cases failed before the fixes and passed on repeat. The wider selection passed 98 tests, with six outside the selection. All 5,040 seeded training rows matched the saved CSV after line-ending normalization. Commands, observed values and limitations are in the test report.
+- Started the [source preview](http://127.0.0.1:8507/) on loopback only for owner review. Both the health probe and the landing page responded. The review worksheet is `output/Water-Guard-M3-Verification.docx`.
+
+### Remaining work and approval
+
+The owner approved M3 and requested M4. The earlier Docker preview predates these M3 fixes. This milestone did not rebuild it, run the full release suite, perform browser or cloud checks, push or deploy. No new dependencies or system changes were needed. The original `ENVIRONMENT.md` remains unavailable.
+
+## Timing enhancement · Milestone 2 · Clock implementation
+
+**Status** Completed and approved on 18 December 2026. The owner requires a separate review after each milestone. No GitHub push or public deployment.
+
+**Review scope.** [Session clock](modules/timing.py), [clock tests](tests/test_timing.py), the timing module entry in [.dockerignore](.dockerignore) and the offline seed comment in [config.py](config.py). Real-Time Mode is the default. Start captures the current IST time and schedules the first interval after two seconds. The real-time interval uses the difference between IST timestamps. Each accelerated update advances two simulated minutes. A monotonic timer schedules each update without replaying missed ticks. Resume excludes paused time and the clock selection locks while running or once readings exist.
+
+**Evidence.** Five controlled clock tests passed. See the [test log](docs/TEST_REPORT.md#timing-enhancement-milestone-2-review). No dependency installation, model change or threshold change.
+
+**Work performed ahead of review.** The working directory also contains unapproved Milestone 3 and 4 changes in `app.py`, `config.py`, `modules/storage.py`, `modules/simulator.py`, `modules/processing.py`, `modules/detector.py`, `modules/dashboard.py`, `modules/dashboard.css`, `tests/test_storage.py`, `tests/test_dashboard.py` and the new `tests/test_live_intervals.py`. Milestone 5 verification began locally. The running Docker preview includes these later changes. It is not an isolated Milestone 2 preview.
+
+**Handoff.** The owner approved the clock implementation and requested M3. Later milestones require separate reviews.
+
+## Timing enhancement · Milestone 1 · Review
+
+**Status** Completed and approved on 18 December 2026.
+
+The original M0–M6 release remains the baseline. This new review covers why the live simulator repeats timestamps and measurements, which assumptions depend on accelerated time and how to support both clocks within the existing app.
+
+### Findings and proposed changes
+
+| Area | Current behavior | Proposed change for later milestones |
+| --- | --- | --- |
+| `config.py`, `modules/storage.py`, `app.py` | Every empty session starts at 07:00 on 1 January 2026. The timer schedules refreshes but never reads the calendar clock. Start immediately processes two minutes. | Capture current Asia/Kolkata time on Start. Default to Real-Time Mode and wait for the first actual interval. Keep one timer. Advance Accelerated Demo Mode by two simulated minutes per update and label the clock. |
+| `modules/storage.py`, `modules/simulator.py` | Every new session creates its own generator with seed 42. The generator already varies flows by time of day and scenario and accepts an interval length. | Give each live session fresh randomness. Keep reproducible seeds and fixed dates for tests, training and offline examples. Quiet flats may legitimately repeat zero. |
+| `modules/processing.py`, `modules/detector.py` | Litres already equal flow times elapsed minutes. Both modules require adjacent intervals. Validation rejects time zones and midnight calculations use timestamps without a zone. | Support IST in live batches and day boundaries. On resume, start a fresh active interval and exclude the pause from consumption. Preserve prior totals and history, split at midnight and continue to reject accidental gaps or duplicates. |
+| `app.py`, `modules/dashboard.py`, `modules/dashboard.css`, `modules/storage.py` | Times display only to the minute. The compact layout hides the control clock. The peak uses 15 rows. CSVs lack the timing mode. | Keep Timing Mode separate from Manual and Automatic. Lock it while running or when readings remain. Warn before Reset. Show clock, active scenario, status and virtual data on all views. Include seconds, offset and mode in exports. Use a bounded rolling peak by timestamp, independent of the 500 readings and 100 events kept for download. |
+
+The [model](modules/model.py) uses supply, total recorded flow, their signed difference and pressure. It takes no clock, elapsed duration or scenario label. No model replacement, retraining, threshold or stack change is proposed. Keep the gap rule above 2 L/min for three consecutive readings and the low-pressure cutoff below 2 bar. The three intervals cover roughly six active seconds in real time or six simulated minutes in the demo. A loss alert cannot establish theft.
+
+Automatic mode currently cycles through 37 readings, including 16 overuse readings for A103. At 16–20 L/min, that block represents about 8.5–10.7 L in real time or 512–640 L in the demo. The 500 L limit remains per flat per day. A demo crossing midnight can split the total across two days.
+
+### Handoff
+
+- Reviewed the repository, ran the unchanged suite and compared two controlled sessions. See [baseline results and commands](docs/TEST_REPORT.md#timing-enhancement-milestone-1). The existing patched environment resolved Asia/Kolkata. The original `ENVIRONMENT.md` is still missing.
+- Modified only `PROGRESS.md` and `docs/TEST_REPORT.md` for this review. No new tracked files, dependency changes, application edits, GitHub push or deployment. The pre-existing untracked `output/` directory remains untouched.
+- Next approval covers Milestone 2 only, the two clock modes and controlled clock tests. Later reviews cover sensor and control integration, dashboard and exports, full testing and Docker, then documentation and deployment preparation. New mode behavior, browser timing, Docker and hosted operation remain unverified for this enhancement.
+
 ## MILESTONE: M6 — Cloud deployment and final verification
 
 **STATUS: Completed** · 17 December 2026

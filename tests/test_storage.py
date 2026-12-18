@@ -5,6 +5,7 @@ import json
 from dataclasses import replace
 from datetime import timedelta
 from io import StringIO
+from random import Random
 
 import pytest
 
@@ -14,19 +15,33 @@ from config import (
     MAX_HISTORY_BATCHES,
     REFRESH_SECONDS,
     SIMULATED_MINUTES,
-    SIMULATION_START,
+    SIMULATION_SEED,
+    SIMULATION_START as OFFLINE_START,
 )
-from modules import storage
+from modules import storage, timing
 from modules.model import AnomalyResult, get_model, score_batches
 from modules.simulator import AUTO_SEQUENCE, Scenario, generate_batch
 from modules.storage import SimulationSession
+from modules.timing import IST, SessionClock, TimingMode
+
+SIMULATION_START = OFFLINE_START.replace(tzinfo=IST)
+
+
+@pytest.fixture(autouse=True)
+def demo_start(monkeypatch):
+    monkeypatch.setattr(timing, "ist_now", lambda: SIMULATION_START)
+
+
+def demo_session():
+    """Reproduce the original numerical fixtures without seeding live sessions."""
+    return SimulationSession(timer=SessionClock(TimingMode.DEMO), _rng=Random(SIMULATION_SEED))
 
 
 def advance(session, steps, choice=None, start=0):
     """Move a monotonic test clock, never sleeping between samples."""
     session.start(start * REFRESH_SECONDS)
     for step in range(start, start + steps):
-        assert session.tick(step * REFRESH_SECONDS, choice)
+        assert session.tick((step + 1) * REFRESH_SECONDS, choice)
 
 
 def csv_rows(data):
@@ -40,7 +55,7 @@ def csv_rows(data):
     (Scenario.OVERUSE, "Overuse"),
 ])
 def test_four_manual_runs_use_real_inference_and_continuous_time(scenario, status):
-    session = SimulationSession()
+    session = demo_session()
     advance(session, 15, scenario)
     samples = list(session.readings)
     assert [s.anomaly for s in samples] == score_batches(get_model(), [s.batch for s in samples])
@@ -61,7 +76,7 @@ def test_four_manual_runs_use_real_inference_and_continuous_time(scenario, statu
 
 
 def test_automatic_cycle_repeats_and_manual_does_not_consume_automatic_steps():
-    session = SimulationSession()
+    session = demo_session()
     steps = len(AUTO_SEQUENCE)
     advance(session, steps)
     assert tuple(sample.scenario for sample in session.readings) == AUTO_SEQUENCE
@@ -80,13 +95,13 @@ def test_automatic_cycle_repeats_and_manual_does_not_consume_automatic_steps():
 
 
 def test_timer_ignores_repeated_reruns_and_does_not_backfill_delays():
-    session = SimulationSession()
+    session = demo_session()
     assert not session.tick(0)
     session.start(0)
-    assert session.tick(0)
     session.start(0.5)
     for now in (0, 0.5, REFRESH_SECONDS - 0.01):
         assert not session.tick(now)
+    assert session.tick(REFRESH_SECONDS)
     assert session.tick(500)
     assert not session.tick(500)
     session.pause()
@@ -98,7 +113,7 @@ def test_timer_ignores_repeated_reruns_and_does_not_backfill_delays():
 
 
 def test_sessions_do_not_share_alerts_clocks_or_random_generators():
-    first, second = SimulationSession(), SimulationSession()
+    first, second = demo_session(), demo_session()
     advance(first, 4, Scenario.LEAKAGE)
     assert first.alerts and not second.alerts and not second.readings
     assert second.clock == SIMULATION_START and not second.running
@@ -110,7 +125,7 @@ def test_sessions_do_not_share_alerts_clocks_or_random_generators():
 
 @pytest.mark.parametrize("failure", ["sensor", "model"])
 def test_rejected_step_pauses_and_can_retry_without_losing_data(monkeypatch, failure):
-    session, reference = SimulationSession(), SimulationSession()
+    session, reference = demo_session(), demo_session()
     advance(session, 7)
     advance(reference, 8)
     before = (session.clock, session.readings_csv(), session.alerts_csv(), session.detection)
@@ -127,7 +142,7 @@ def test_rejected_step_pauses_and_can_retry_without_losing_data(monkeypatch, fai
         else:
             patch.setattr(storage, "score_batches", unavailable)
         with pytest.raises((ValueError, RuntimeError)):
-            session.tick(7 * REFRESH_SECONDS)
+            session.tick(8 * REFRESH_SECONDS)
     assert not session.running and session.auto_index == 7
     assert (session.clock, session.readings_csv(), session.alerts_csv(), session.detection) == before
     session.start(100)
@@ -142,7 +157,7 @@ def test_bounds_keep_old_totals_and_midnight_closes_the_right_day(monkeypatch):
         return [AnomalyResult(-0.1, -1) if unusual else AnomalyResult(0.1, 1)]
 
     monkeypatch.setattr(storage, "score_batches", alternate)
-    session = SimulationSession()
+    session = demo_session()
     to_midnight = (24 - SIMULATION_START.hour) * 60 // SIMULATED_MINUTES
     advance(session, to_midnight - 1, Scenario.NORMAL)
     assert len(session.readings) == MAX_HISTORY_BATCHES
@@ -162,7 +177,7 @@ def test_bounds_keep_old_totals_and_midnight_closes_the_right_day(monkeypatch):
 
 
 def test_csv_snapshots_include_all_meters_and_only_new_alert_evidence():
-    session = SimulationSession()
+    session = demo_session()
     assert not session.readings_csv() and not session.alerts_csv()
     advance(session, 15, Scenario.OVERUSE)
     readings = csv_rows(session.readings_csv())

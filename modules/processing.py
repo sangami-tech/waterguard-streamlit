@@ -7,6 +7,7 @@ from sys import float_info
 
 from config import FLAT_IDS
 from modules.simulator import SensorBatch
+from modules.timing import IST
 
 
 def _check_value(name: str, value: float) -> None:
@@ -22,8 +23,8 @@ def validate_batch(batch: SensorBatch) -> datetime:
     """Check the shared simulation interval and all sensors. Return its end time."""
     if not isinstance(batch, SensorBatch):
         raise ValueError("A complete sensor batch is required")
-    if not isinstance(batch.timestamp, datetime) or batch.timestamp.tzinfo is not None:
-        raise ValueError("Use one local simulated timestamp without a time zone")
+    if not isinstance(batch.timestamp, datetime) or batch.timestamp.tzinfo not in (None, IST):
+        raise ValueError("Use IST for live readings or a local offline example timestamp")
     _check_value("Elapsed minutes", batch.elapsed_minutes)
     try:
         end = batch.timestamp + timedelta(minutes=batch.elapsed_minutes)
@@ -47,6 +48,7 @@ class Volumes:
 
     supply_l: float = 0.0
     flat_l: dict[str, float] = field(default_factory=lambda: dict.fromkeys(FLAT_IDS, 0.0))
+    _carry_l: dict[str, float] = field(default_factory=dict, repr=False, compare=False)
 
     @property
     def recorded_l(self) -> float:
@@ -58,14 +60,24 @@ class Volumes:
 
     def add(self, batch: SensorBatch, minutes: float) -> "Volumes":
         """Add flow times minutes, leaving the previous totals unchanged."""
-        supply = self.supply_l + batch.main_lpm * minutes
+        carry = {}
+
+        def accumulate(meter: str, previous: float, flow: float) -> float:
+            # Carry each meter's rounding remainder into its next interval.
+            # Otherwise, 750 readings of 2/3 L incorrectly exceed 500 L.
+            increment = flow * minutes + self._carry_l.get(meter, 0.0)
+            total = round(previous + increment, 9)
+            carry[meter] = increment - (total - previous)
+            return total
+
+        supply = accumulate("main", self.supply_l, batch.main_lpm)
         flats = {
-            flat: round(self.flat_l[flat] + batch.flat_lpm[flat] * minutes, 9)
+            flat: accumulate(flat, self.flat_l[flat], batch.flat_lpm[flat])
             for flat in FLAT_IDS
         }
         if not isfinite(supply) or not isfinite(sum(flats.values())):
             raise ValueError("Calculated water volume is too large")
-        return Volumes(round(supply, 9), flats)
+        return Volumes(supply, flats, carry)
 
 
 @dataclass(frozen=True)
@@ -86,13 +98,21 @@ class ProcessedBatch:
         return self.daily[self.end_time.date()]
 
 
+def check_continuity(start: datetime, last_end: datetime, resumed: bool) -> None:
+    """Permit a forward gap only at an explicit real-time resume boundary."""
+    if start.tzinfo == last_end.tzinfo:
+        if start == last_end or (resumed and start.tzinfo == IST and start > last_end):
+            return
+    raise ValueError("Expected consecutive readings starting at the previous interval's end")
+
+
 def process_batch(
-    batch: SensorBatch, previous: ProcessedBatch | None = None
+    batch: SensorBatch, previous: ProcessedBatch | None = None, *, resumed: bool = False
 ) -> ProcessedBatch:
-    """Return a new result, rejecting duplicate, overlapping or missing intervals."""
+    """Reject duplicates, overlaps and unplanned gaps before changing totals."""
     end = validate_batch(batch)
-    if previous is not None and batch.timestamp != previous.end_time:
-        raise ValueError("Batch must start at the previous interval's end")
+    if previous is not None:
+        check_continuity(batch.timestamp, previous.end_time, resumed)
 
     recorded = round(sum(batch.flat_lpm.values(), 0.0), 9)
     if not isfinite(recorded):
@@ -105,9 +125,9 @@ def process_batch(
     # Allocate each part of a crossing interval to the correct calendar day.
     daily = {}
     start = batch.timestamp
-    today = previous.today if previous else Volumes()
+    today = previous.today if previous and previous.end_time.date() == start.date() else Volumes()
     while start.date() < end.date():
-        midnight = datetime.combine(start.date() + timedelta(days=1), time.min)
+        midnight = datetime.combine(start.date() + timedelta(days=1), time.min, start.tzinfo)
         minutes = (midnight - start).total_seconds() / 60
         daily[start.date()] = today.add(batch, minutes)
         start = midnight

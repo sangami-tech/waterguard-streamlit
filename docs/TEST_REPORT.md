@@ -1,5 +1,250 @@
 # Verification and acceptance report
 
+## Timing enhancement milestone 6 preflight
+
+**18 December 2026, Awaiting Approval.** Verified an isolated source copy in the already tested Windows Python 3.12.10 environment. GitHub read-only repository and commit queries returned the public repository `sangami-tech/waterguard-streamlit`, default branch `main` and SHA `763dd4ea7940a63411fb9f8ac944f3a7b5f1ae04`. This matched `git rev-parse HEAD`. The candidate includes local changes beyond that baseline.
+
+### Candidate checks
+
+The local helper `.m5-check/m6-timing-review/verify.py` used `git ls-files` plus the six reviewed additions listed in [deployment readiness](DEPLOYMENT_READINESS.md#candidate-contents). It checked file scope, Python syntax, Streamlit configuration, relative Markdown references and common credential and personal-path patterns. This limited pattern check cannot guarantee that every possible secret would be detected.
+
+The following commands ran against the isolated copy using the existing test environment. The current project root was the starting directory.
+
+```powershell
+$python = (Resolve-Path '.\.m5-check\.venv\Scripts\python.exe').Path
+Set-Location -LiteralPath '.\.m5-check\m6-timing-review\candidate'
+& $python -B -m pytest -q -p no:cacheprovider --tb=short
+& $python -B evaluate.py
+```
+
+| Check | Actual result |
+| --- | --- |
+| Source inventory | 48 files including 21 Python files and 14 Markdown files. All 324 relative references resolved. The limited pattern check found no matches. All six direct pins matched the environment. The imported timing module came from the isolated folder. |
+| Full suite | **151 passed in 34.65 s**, with no failures or skips. This repeats the M5 suite. |
+| Offline comparison | Reproduced 5,040 training rows and 1,152 evaluation rows. Hybrid TN 758, FP 10, FN 30 and TP 354 matched M5. |
+| Docker parity | Using the M5 inspection and hash commands from the isolated folder matched all 14 runtime files with `waterguard-timing-m5` on port 8509. The container was healthy, UID 10001, Python 3.12.16. HTTP 200 and health `ok`. |
+
+Only documentation was finalized after the isolated run. The packaging check compares the remaining files to the tested copy and verifies every archive member against the current working file. The [M5 browser results](#timing-enhancement-milestone-5-review) and the owner's Docker review remain the current browser evidence. M6 did not install packages, rebuild or rescan the image, retest the hosted application, push to GitHub or change the cloud site.
+
+## Timing enhancement milestone 5 review
+
+**18 December 2026, Completed and approved.** The owner manually verified the M5 Docker application after reviewing these results. M5 tested the local working source, including uncommitted timing changes. All readings are synthetic. The original release records below describe earlier builds.
+
+### Full suite and regression checks
+
+From the project root on Windows, with the existing Python 3.12.10 environment.
+
+```powershell
+.\.m5-check\.venv\Scripts\python.exe -B -m pip check
+.\.m5-check\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --tb=short
+.\.m5-check\.venv\Scripts\python.exe -B -m pytest --collect-only -q -p no:cacheprovider
+.\.m5-check\.venv\Scripts\python.exe -B evaluate.py
+git diff --check
+```
+
+**151 passed in 54.27 s** with no failures, skips or deselections. The collection count by file was 19 dashboard, 19 detector, 25 live intervals, 9 model, 48 processing, 15 simulator, 11 storage and 5 timing. The count covers the entire suite once. The package check reported no broken requirements. Git found no whitespace errors.
+
+The offline benchmark reproduced 5,040 normal training rows and 1,152 evaluation rows. PowerShell `Get-FileHash` before and after confirmed unchanged SHA-256 values for `data/training/normal.csv` and `data/testing/evaluation.csv`. The hybrid result matched the saved baseline with 354 true positives, 758 true negatives, 10 false positives and 30 false negatives. Precision was 0.9725, recall 0.9219 and F1 0.9465. These describe the seeded synthetic benchmark only. No model, rule or simulator changes were needed.
+
+### Docker compatibility
+
+```powershell
+docker version
+docker build --progress=plain -t waterguard:timing-m5 .
+docker image inspect waterguard:timing-m5 --format '{{.Id}} {{.Config.User}} {{.Os}}/{{.Architecture}}'
+docker run --detach --name waterguard-timing-m5 --publish 127.0.0.1:8509:8501 waterguard:timing-m5
+docker inspect --format '{{.State.Health.Status}} {{.RestartCount}} {{.NetworkSettings.Ports}}' waterguard-timing-m5
+docker port waterguard-timing-m5
+docker exec waterguard-timing-m5 id -u
+docker exec waterguard-timing-m5 python --version
+(Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8509/_stcore/health).Content
+(Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8509/).StatusCode
+```
+
+Docker 29.10.1 built `sha256:9c87392c184db9b9264b00d53bc2cf547c62b250269c33de179ea183cf69b47a` for Linux amd64. The Dockerfile used Python 3.12 slim Trixie. Docker reused the OS and dependency layers and copied the current app. A comparison using `docker exec waterguard-timing-m5 sha256sum` and host `Get-FileHash` matched all 14 paths allowed by `.dockerignore`. Inside the running image, Python 3.12.16 reported all six pinned versions through `importlib.metadata` including Streamlit 1.68.0, Pillow 13.0.0 and scikit-learn 1.9.1.
+
+The review container ran as user waterguard, UID 10001, with a healthy status and zero restarts. The only host binding was [127.0.0.1:8509](http://127.0.0.1:8509/). The health endpoint returned `ok` and the landing page returned HTTP 200. Existing previews remained in place. The browser checks below exercised the app inside Docker. Pytest ran on Windows.
+
+### End-to-end browser results
+
+The desktop browser controller could not initialize. The fallback used bundled Playwright with isolated headless Microsoft Edge 159.0.4402.55. I visually reviewed rendered screenshots from the browser runs, including all four pages and the empty History after Reset. Browser clicks were automated. The owner's separate M4 manual approval covers the earlier hands-on review.
+
+| Session and selection | Readings | Events | Observed result |
+| --- | ---: | ---: | --- |
+| Docker, Real-Time, Manual | 14 | 1 | Leakage first triggered at 13:27:09 IST. At 13:27:25 updated evidence showed 11 consecutive high gaps. The trend left a break over an 8.953058 s pause. |
+| Docker, Accelerated, Automatic | 35 | 4 | Normal usage, leakage, suspected theft and overuse ran in order with normal intervals between events. A103 reached 517.98 L at 14:36:54 simulated IST. |
+| Windows source on 8508, Real-Time, Automatic | 16 | 2 | Leakage then suspicious water loss. A 5.325192 s pause added no volume. |
+| Docker, Accelerated, Manual | 14 | 2 | After pausing and resuming, each interval was still two simulated minutes. A103 reached 505.42 L. |
+| Docker, Real-Time, Automatic | 16 | 5 | The expected loss warnings and model advisories appeared. The measured pause gap was 5.049767 s. |
+
+In the accelerated Automatic run, the third consecutive high gap at normal pressure was 5.50 L/min at 2.83 bar. The rule raised **Suspicious water loss** and left the cause unknown even with a typical model score of 0.0303. A separate score of −0.0578 produced a General anomaly advisory. These observations confirm the separate decisions. A fresh Manual normal run showed zero flow with no alerts. Reset cleared both histories, disabled both downloads and unlocked Timing Mode. Selecting the other clock then produced a new Manual warning without stale rows.
+
+The browser saved **five pairs of CSVs** via the actual download buttons. An independent Python check parsed all 95 readings and 14 events. It recalculated elapsed time, supply, recorded flow, signed gap, per-flat daily and cumulative volumes, total litres, score sign, active counts and first-event order. It compared timestamps, IST offsets, virtual source, mode and scenario. All checks passed. The live runs stayed within one day. Midnight splits, alert order, retention boundaries and peak expiry were covered with controlled clocks in pytest.
+
+### Refresh and startup
+
+For each row below the browser sampled the displayed clock on animation frames for 13 successive readings on Overview at 1280 × 960. All 39 displayed timestamps matched the exported interval ends to the second. The table measures 12 elapsed browser intervals per run, excluding the wait for the first reading. The initial exploratory browser runs used coarser polling and are excluded from these measurements.
+
+| Run | Mean | Minimum | Maximum |
+| --- | ---: | ---: | ---: |
+| Windows Real-Time, Automatic | 1.977 s | 1.567 s | 2.281 s |
+| Docker Accelerated, Manual | 2.001 s | 1.950 s | 2.049 s |
+| Docker Real-Time, Automatic | 1.993 s | 1.264 s | 2.699 s |
+
+All 36 measured intervals met the five-second display target. These are local clock updates. Browser scheduling, machine load and rendering can affect the timing.
+
+Two separate fresh containers tested startup after HTTP health became ready. Each ran with `docker run --detach --rm --publish 127.0.0.1::8501 waterguard:timing-m5` and was stopped by its own returned ID after the check. The first trial overlapped other local checks. The second ran separately.
+
+| Trial | Navigation to System ready | Start to first numeric card | Start to both charts visible |
+| --- | ---: | ---: | ---: |
+| 1 | 3.962 s | 3.258 s | 6.515 s |
+| 2 | 3.754 s | 3.710 s | 6.020 s |
+
+The first number met the target in both trials. **Both charts took more than five seconds on first load.** Allow time for the initial charts before demonstrating the app. No claim is made about other browsers, mobile devices, sustained concurrent load or cloud speed. This review did not perform a fresh vulnerability scan, a cache-free build or a public deployment.
+
+### Local test evidence
+
+The ignored `.m5-check/m5-dashboard-review/` folder contains the browser scripts, timestamps, screenshots, CSVs and their independent check. The runs used the bundled Node.js runtime with Playwright, and bundled Python for CSV parsing. From that folder the test entry points were `node layout.cjs`, `node accelerated.cjs`, `node realtime.cjs`, `node cadence.cjs`, `node startup.cjs <temporary-loopback-url>` and `python -B check_csv.py real auto native demo container`. The interactive review container remains on 8509. No new dependency was installed.
+
+## Timing enhancement milestone 4 review
+
+**18 December 2026, Completed and approved.** The owner manually verified the four pages, both clocks, graph updates, alerts, history and CSV downloads. The checks below used synthetic data, controlled clocks and the existing Windows Python environment.
+
+### Commands and results
+
+From the project root in PowerShell, the first command reproduced two problems. The second selected the M4 integration tests after correction.
+
+```powershell
+.\.m5-check\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider tests/test_live_intervals.py::test_midnight_alert_order_in_history_and_csv tests/test_dashboard.py::test_real_trend_leaves_a_break_for_a_pause --tb=short
+.\.m5-check\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider tests/test_dashboard.py tests/test_detector.py tests/test_storage.py tests/test_live_intervals.py --tb=short
+```
+
+| Selection | Result |
+| --- | --- |
+| Midnight event order in two modes and one real-time pause, before fixes | 3 failed in 12.40 s |
+| Same checks after fixes | 3 passed in 12.44 s |
+| Four selected test files with all M4 changes | **74 passed in 58.07 s, zero failures** |
+
+The 74 include the three regression cases and the six CSV and peak checks deferred at M3. The runs overlap and their counts should not be added together.
+
+### Evidence from the selected tests
+
+- **Clocks and pages.** Streamlit AppTest exercised Overview, Flat Monitoring, Alerts and History in both timing modes with Manual and Automatic selection. A separate 37-reading run for each combination used the existing Isolation Forest. The controlled two-second updates covered 74 real seconds or 74 simulated minutes. The automatic demo crossed the overuse threshold while the short real-time run stayed below it.
+- **Midnight.** A fixed meter and a neutral model result isolated event ordering. The same interval produced A103 overuse at 00:00 for the previous day (502.5 L) and suspected leakage at 00:01. Both clocks now retain and export that order. A103 opened the new day with 4.5 L by 00:01. Only the leak warning stayed active.
+- **Trend and peaks.** A four-minute real pause left a break in both Plotly traces with just two recorded intervals. A controlled 4.5 L/min peak remained after 900 two-second real readings or 15 accelerated readings and fell to 1.5 L/min on the next update. The rolling peak survived removal of its source row from the 500-reading history. A 35-minute real pause cleared the old peak on the first new reading.
+- **History and downloads.** In each mode the test captured the UTF-8 bytes passed to both Streamlit download buttons after one Automatic normal reading and four Manual suspected theft readings. The screen showed the newest reading first. The CSV kept the original mode, scenario, exact clock times, +05:30 offset and source. Suspicious water loss appeared once with the third high gap while active evidence reached four. Reset disabled both downloads and cleared their payloads. A separate retention check verified 500 readings and 100 events.
+
+### Local preview and limits
+
+The following command ran as a hidden local preview. The health endpoint returned `ok` and the root returned HTTP 200.
+
+```powershell
+.\.m5-check\.venv\Scripts\python.exe -B -m streamlit run app.py --server.address=127.0.0.1 --server.port=8508 --server.headless=true --server.fileWatcherType=none
+(Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8508/_stcore/health).Content
+(Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8508/).StatusCode
+```
+
+AppTest checked controls, chart data and download payloads. Browser appearance, real download clicks, refresh timing, the full suite and Docker were outside this M4 run. No GitHub push or cloud change.
+
+## Timing enhancement milestone 3 review
+
+**18 December 2026, Completed and approved.** Tested the working source on Windows with the existing local Python environment. This is a targeted run for the sensor generator, time intervals, litres and simulation controls. The test data are synthetic.
+
+### Reproduce the M3 checks
+
+Run from the project root in PowerShell.
+
+```powershell
+.\.m5-check\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider tests/test_live_intervals.py -k "many_two_second or meter_must_use"
+.\.m5-check\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider tests/test_simulator.py tests/test_processing.py tests/test_timing.py tests/test_live_intervals.py tests/test_storage.py tests/test_dashboard.py::test_m3_start_pause_resume_and_reset -k "not csv and not peak"
+```
+
+| Selection | Actual result |
+| --- | --- |
+| Five new volume and interval checks, before correction | 5 failed, 18 deselected in 5.03 s |
+| Same five checks after correction | 5 passed, 18 deselected in 8.17 s |
+| Broader M3 selection after correction | **98 passed, 6 deselected in 30.42 s**, zero failures |
+
+The five focused checks are included in the 98. The six deselected CSV and peak tests ran in the M4 selection above. The counts refer only to the files and test selected above.
+
+### What the checks established
+
+- The 750th two-second reading at a fixed 20 L/min now produces exactly 500 L for A103 and no overuse event. The next reading produces 500.666666667 L and one overuse event. The test substitutes a controlled flow and a neutral AI verdict to isolate arithmetic and the existing threshold.
+- For both timing modes, a mismatched first timestamp or duration pauses the session without recording readings, advancing the automatic sequence, retaining an alert or consuming the random stream. Other cases cover fresh sessions, deterministic examples, all 24 start hours, scenario draw ranges, finite sensor values and the original automatic sequence.
+- At 6 L/min the two-second real interval adds 0.2 L and an accelerated interval adds 12 L. The checks include a delayed reading, a midnight split, a pause spanning midnight and a 60-second pause in a Streamlit AppTest session. Reset leaves the next session stopped and empty until Start.
+- The example below regenerated the offline training records in memory. All **5,040** rows matched `data/training/normal.csv` after newline normalization. Four first readings from separate seed-42 runs also matched the [mentor guide](SIMULATOR_GUIDE.md). No dataset was overwritten.
+
+```powershell
+@'
+from pathlib import Path
+from modules.model import training_data
+from modules.simulator import Scenario,generate_batch
+from modules.processing import process_batch
+from config import SIMULATION_START,SIMULATION_SEED
+from random import Random
+data=training_data()
+assert data.to_csv(index=False,lineterminator="\n") == Path('data/training/normal.csv').read_text(encoding='utf-8')
+print('Normal training rows identical after newline normalization',len(data))
+for scenario in Scenario:
+    a=Random(SIMULATION_SEED)
+    first=process_batch(generate_batch(scenario,SIMULATION_START,a))
+    print(scenario,first.reading.flat_lpm,first.reading.main_lpm,first.recorded_lpm,first.imbalance_lpm,first.reading.pressure_bar)
+'@ | .\.m5-check\.venv\Scripts\python.exe -B -
+```
+
+### Local preview for the owner
+
+Started the local source via PowerShell `Start-Process` with the following executable and arguments.
+
+```powershell
+.\.m5-check\.venv\Scripts\python.exe -B -m streamlit run app.py --server.address=127.0.0.1 --server.port=8507 --server.headless=true --server.fileWatcherType=none
+```
+
+Two local `Invoke-WebRequest` checks returned `ok` from `/_stcore/health` and HTTP 200 from `/`. The only listener on port 8507 was `127.0.0.1`. The earlier Docker container on 8506 predates the M3 fixes.
+
+No manual browser check, full release test run, Docker rebuild or cloud verification was performed at this review. Existing M4 integration remains pending separate approval.
+
+## Timing enhancement milestone 2 review
+
+**18 December 2026 · Completed and approved.** Ran the following with the existing patched Windows environment from the project root.
+
+```powershell
+.\.m5-check\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider tests/test_timing.py
+```
+
+**5 passed in 0.08 s.** The checks covered Asia/Kolkata, delayed updates and pause/resume in both modes, locking the selected timing mode and rejecting nonadvancing real time. These are clock tests. They do not establish visible browser refresh speed.
+
+### Additional results obtained before separate approvals
+
+These results describe the combined local working tree, not acceptance of later milestones. The runs overlap and should not be added together. Each pytest selection used the same command prefix as above.
+
+| Test selection or command | Actual result |
+| --- | --- |
+| `tests/test_timing.py tests/test_live_intervals.py tests/test_storage.py tests/test_processing.py tests/test_detector.py tests/test_simulator.py tests/test_model.py` | 112 passed in 6.68 s |
+| `tests/test_dashboard.py tests/test_storage.py -x` | 21 passed in 8.83 s |
+| `tests/test_live_intervals.py tests/test_dashboard.py tests/test_storage.py` | 42 passed in 13.00 s |
+| Full suite, no test path | 131 passed in 14.76 s |
+| `docker desktop start --timeout 120` and `docker build --progress=plain -t waterguard:timing-local .` | Docker engine 29.10.1 started. Build succeeded using cached dependency layers. |
+| `docker run --detach --name waterguard-timing-review --publish 127.0.0.1:8506:8501 waterguard:timing-local` | Local Linux container started with Python 3.12.16 and a working IST clock. The first HTTP probe ended prematurely during startup. A retry returned health `ok` and HTTP 200 for the landing page. |
+
+The dashboard tests used Streamlit AppTest. Manual browser verification, hosted tests and deployment were not performed for this update.
+
+## Timing enhancement milestone 1
+
+**Completed · 18 December 2026**. Local review of the existing release at `763dd4e` before any application changes. These results establish the baseline only.
+
+| Check | Observed result |
+| --- | --- |
+| `Get-Location`, `git status --short --branch`, `git log -1 --format="%h %s"`, `Test-Path ENVIRONMENT.md` | Project root on `main`, only the existing `output/` untracked. No environment inventory file. |
+| Existing patched Python environment | Python 3.12.10, Streamlit 1.68.0 and pytest 9.2.0. The restricted shell could not launch the base Python executable. The same environment worked with local access. `ZoneInfo("Asia/Kolkata")` resolved successfully. |
+| `.\.m5-check\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider` | **105 passed in 35.18 seconds**. Zero failures or skips. |
+| In-memory replay via `.\.m5-check\.venv\Scripts\python.exe -B -` | Two independent automatic sessions started at monotonic seconds 0 and 100. Each accepted 37 updates spaced two seconds apart. Both covered 07:00 to 08:14 on 1 January 2026 and produced six events. Readings and alerts were identical, including both CSV byte comparisons. |
+| Timer and pause probe in the same replay | First update immediately counted two minutes. After a gap from second 72 to 90, one update counted two minutes and a repeated tick at 90 did nothing. After Pause and Start at 300, the next update at 302 counted two simulated minutes. These times were controlled inputs, not a browser speed measurement. |
+
+The current program intentionally uses a fixed start, seed and duration. Some tests assert that behavior. Keep deterministic fixtures for the original demo and add separate live session tests for both clocks. In the proposed Real-Time Mode, 15 intervals of exactly two seconds would account for 30 seconds of use and 500 intervals would account for 16 minutes 40 seconds. A complete 30-minute real-time peak needs more than the retained export rows.
+
+No tests of the proposed modes, manual browser verification, container rebuild or cloud deployment were performed in this review.
+
 ## M0 · 16 December 2026
 
 **Scope of evidence.** This was a documentation and environment review on Windows. No application code or tests existed in the selected workspace. The table records tool checks separately from product acceptance. No new dependencies were installed. The first restricted shell could see Git and VS Code but could not resolve Python or Docker. The results below use the local user environment for those checks.

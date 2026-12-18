@@ -10,7 +10,7 @@ from config import (
     PERSISTENCE_READINGS,
 )
 from modules.model import AnomalyResult
-from modules.processing import ProcessedBatch
+from modules.processing import ProcessedBatch, check_continuity
 
 
 @dataclass(frozen=True)
@@ -88,7 +88,7 @@ def _overuse_alerts(batch: ProcessedBatch) -> list[Alert]:
     for day, totals in batch.daily.items():
         observed = batch.end_time
         if day < batch.end_time.date():
-            observed = datetime.combine(day + timedelta(days=1), time.min)
+            observed = datetime.combine(day + timedelta(days=1), time.min, batch.end_time.tzinfo)
         for flat, litres in totals.flat_l.items():
             if litres > DAILY_LIMIT_L:
                 alerts.append(Alert(
@@ -110,10 +110,12 @@ def detect(
     batch: ProcessedBatch,
     previous: Detection | None = None,
     anomaly: AnomalyResult | None = None,
+    *,
+    resumed: bool = False,
 ) -> Detection:
     """Apply independent rules first. Omit anomaly for a rules-only evaluation."""
-    if previous is not None and batch.reading.timestamp != previous.end_time:
-        raise ValueError("Detection requires consecutive, non-duplicate batches")
+    if previous is not None:
+        check_continuity(batch.reading.timestamp, previous.end_time, resumed)
 
     streak = 0
     if batch.imbalance_lpm > IMBALANCE_TOLERANCE_LPM:
@@ -141,6 +143,9 @@ def detect(
             ),
         ))
 
+    # A closing-day event may occur before a loss observed at the interval end.
+    # Stable ordering keeps the existing priority for equal timestamps.
+    alerts.sort(key=lambda alert: alert.timestamp)
     previous_keys = {alert.key for alert in previous.active} if previous else set()
     new_alerts = tuple(alert for alert in alerts if alert.key not in previous_keys)
     # A closing-day event belongs in history but must not stay active after midnight.

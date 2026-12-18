@@ -13,3 +13,4 @@
 !modules/processing.py
 !modules/simulator.py
 !modules/storage.py
+!modules/timing.py

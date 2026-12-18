@@ -1,8 +1,10 @@
 # Development plan
 
-The original estimate is 20 working hours. M6 has **2 planned hours** after M5, before extra setup or troubleshooting. Actual time available and the deadline remain unconfirmed.
+**Timing enhancement · 18 December 2026.** M1 review, M2 clocks, M3 sensor and control changes, M4 integration and M5 verification are completed and owner-approved. M6 documentation and deployment preparation are **Awaiting Approval**. Publication and verification of the updated site remain pending. See [readiness](DEPLOYMENT_READINESS.md) and [progress](../PROGRESS.md).
 
-## Milestones and review points
+The tables, estimates and checklists below record the original 20-hour project plan. Its completed hosting milestone applies to the earlier release. For the current layout, including `modules/timing.py`, see the [architecture](ARCHITECTURE.md) and [handover](HANDOVER.md).
+
+## Original milestones and review points
 
 | Milestone | Estimate | Deliverable and review evidence | Status |
 | --- | ---: | --- | --- |

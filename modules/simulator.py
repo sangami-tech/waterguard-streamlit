@@ -1,4 +1,7 @@
-"""Generate synchronized, synthetic sensor readings without any hardware."""
+"""Generate synchronized, synthetic sensor readings without any hardware.
+
+See docs/SIMULATOR_GUIDE.md for the probability model and worked examples.
+"""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -17,8 +20,8 @@ class Scenario(StrEnum):
     OVERUSE = "overuse"
 
 
-# Normal intervals separate the two loss events. The final block allows
-# A103 to cross the daily limit even at the lowest simulated overuse flow.
+# Normal intervals separate the two loss events. In accelerated mode,
+# 16 overuse intervals within one day suffice to cross the 500 L limit.
 AUTO_SEQUENCE = (
     (Scenario.NORMAL,) * 5
     + (Scenario.LEAKAGE,) * 5
@@ -41,7 +44,12 @@ class SensorBatch:
 
 
 def _normal_flow(hour: int, rng: Random) -> float:
-    """Simulate short bursts of use, with more activity at breakfast and dinner."""
+    """One Bernoulli trial per flat per interval, then uniform flow if active.
+
+    rng.random() draws from [0, 1). The interval start hour sets the activity
+    probability to 16% during peaks, 5.5% otherwise by day or 1% overnight.
+    An inactive flat uses 0 L/min. Active flow is uniform from 1.5 to 4.5 L/min.
+    """
     if 6 <= hour < 9 or 18 <= hour < 21:
         active_probability = 0.16
     elif 9 <= hour < 23:
@@ -59,7 +67,16 @@ def generate_batch(
     rng: Random,
     elapsed_minutes: float = SIMULATED_MINUTES,
 ) -> SensorBatch:
-    """Generate one interval. Reuse the seeded generator for successive batches."""
+    """Generate a single interval from a session's random.Random stream.
+
+    Draw normal flows for all five flats first. Overuse replaces A103 with
+    U(16, 20) L/min. Supply is the sum of the rounded flat flows plus a uniform
+    gap of 4–8 L/min for either loss case, or ±0.15 L/min for ordinary meter
+    variation when flow is positive. A quiet normal interval has zero gap.
+    Pressure is U(1.2, 1.8) bar for leakage and U(2.7, 3.3) bar otherwise.
+    U denotes rng.uniform. Round each meter and pressure to two decimals.
+    Processing multiplies each flow by elapsed_minutes to get litres.
+    """
     scenario = Scenario(scenario)
     flows = {flat: _normal_flow(timestamp.hour, rng) for flat in FLAT_IDS}
     if scenario == Scenario.OVERUSE:

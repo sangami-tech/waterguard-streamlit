@@ -1,8 +1,9 @@
 """Check the sensors and synthetic conditions without using an anomaly model."""
 
 from datetime import datetime, timedelta
-from math import isfinite
+from math import isfinite, nextafter
 from random import Random
+from unittest.mock import Mock, call
 
 import pytest
 
@@ -58,6 +59,40 @@ def test_reproducible_random_variation():
     assert first == list(simulate(Scenario.NORMAL, 10))
     assert first != list(simulate(Scenario.NORMAL, 10, seed=123))
     assert len({result.reading.pressure_bar for result in first}) > 1
+
+
+@pytest.mark.parametrize(("hours", "probability"), [
+    ((0, 1, 2, 3, 4, 5, 23), 0.01),
+    ((6, 7, 8, 18, 19, 20), 0.16),
+    ((9, 10, 11, 12, 13, 14, 15, 16, 17, 21, 22), 0.055),
+])
+def test_activity_cutoffs_for_each_start_hour(hours, probability):
+    """Draw at and just below each cutoff instead of estimating it from a sample."""
+    for hour in hours:
+        rng = Mock(spec=Random)
+        rng.random.side_effect = [nextafter(probability, 0), probability, 0.99, 0.99, 0.99]
+        rng.uniform.side_effect = [1.5, -0.15, 2.7]
+        reading = generate_batch(Scenario.NORMAL, SIMULATION_START.replace(hour=hour), rng)
+        assert list(reading.flat_lpm.values()) == [1.5, 0, 0, 0, 0]
+        assert reading.main_lpm == 1.35 and reading.pressure_bar == 2.7
+        assert rng.uniform.call_args_list == [call(1.5, 4.5), call(-0.15, 0.15), call(2.7, 3.3)]
+
+
+@pytest.mark.parametrize(("scenario", "ranges", "main", "pressure"), [
+    (Scenario.NORMAL, [(2.7, 3.3)], 0.0, 3.3),
+    (Scenario.LEAKAGE, [(4.0, 8.0), (1.2, 1.8)], 8.0, 1.8),
+    (Scenario.SUSPECTED_THEFT, [(4.0, 8.0), (2.7, 3.3)], 8.0, 3.3),
+    (Scenario.OVERUSE, [(16.0, 20.0), (-0.15, 0.15), (2.7, 3.3)], 20.15, 3.3),
+])
+def test_scenario_draws_when_ordinary_flats_are_idle(scenario, ranges, main, pressure):
+    rng = Mock(spec=Random)
+    rng.random.return_value = 0.9
+    rng.uniform.side_effect = lambda lower, upper: upper
+    reading = generate_batch(scenario, SIMULATION_START, rng)
+    assert rng.random.call_count == 5
+    assert rng.uniform.call_args_list == [call(*bounds) for bounds in ranges]
+    assert reading.main_lpm == main and reading.pressure_bar == pressure
+    assert reading.flat_lpm["A103"] == (20.0 if scenario == Scenario.OVERUSE else 0.0)
 
 
 def test_seeded_normal_day_has_quiet_periods_and_active_flats():

@@ -1,6 +1,6 @@
 # Water Guard project scope
 
-**Goal.** A beginner developer should be able to demonstrate how synthetic water readings lead to an explainable warning, locally and eventually online. The AALROOT internship project has a ₹0 budget. It covers one building, five virtual flats and a single administrator-style dashboard without login.
+**Goal.** A beginner developer should be able to demonstrate how synthetic water readings lead to an explainable warning, locally and on the approved free public host. The AALROOT internship project has a ₹0 budget. It covers one building, five virtual flats and a single administrator-style dashboard without login.
 
 This summary uses the supplied engineering prompt, the scope and architecture Word documents and the dashboard image listed in the [decision log](DECISIONS.md). The original files remain unchanged.
 
@@ -19,6 +19,9 @@ This summary uses the supplied engineering prompt, the scope and architecture Wo
 | FR09 | Switch between automatic and manual simulation of normal use, leakage, suspected theft and overuse. | Four scenario demonstrations and AC02–AC05 |
 | FR10 | Review bounded recent readings and alerts and export CSV. | AC10 and CSV checks |
 | FR11 | Open the deployed app at a verified URL after approval. | AC15 |
+| FR12 | Choose actual elapsed IST time or a two-minute accelerated interval independently of Manual and Automatic. Pause without accumulating volume and reset before switching clocks once readings exist. | [Timing and export checks](TEST_REPORT.md#timing-enhancement-milestone-5-review) |
+
+The original AC01–AC18 register describes the first release. For the timing enhancement use the [handover](HANDOVER.md) and [current readiness report](DEPLOYMENT_READINESS.md).
 
 ## Quality requirements
 

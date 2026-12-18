@@ -1,8 +1,10 @@
 # Water Guard M5 security review
 
+> **Historical scan of the original Docker images.** These findings belong to their stated image IDs. The timing update uses `waterguard:timing-m5` on port 8509. There is no new Scout count for that image or the cloud host. See [current verification](TEST_REPORT.md#timing-enhancement-milestone-5-review).
+
 **Scan date 16 December 2026 · Runtime rechecked 17 December 2026**
 
-Use [Water Guard on port 8505](http://127.0.0.1:8505) from `waterguard:m5-patched`. Docker Scout reported **140 fewer findings (79.5%)**. All five critical findings and 49 of the 50 high findings cleared. One high finding remains under review. The original and intermediate images are retained for comparison.
+The original patched build used [port 8505](http://127.0.0.1:8505) and `waterguard:m5-patched`. Docker Scout reported **140 fewer findings (79.5%)**. All five critical findings and 49 of the 50 high findings cleared. One high finding remains under review. The original and intermediate images are retained for comparison.
 
 ## Docker Scout comparison
 

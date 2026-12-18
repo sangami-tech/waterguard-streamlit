@@ -1,72 +1,73 @@
 # Water Guard deployment
 
-## Streamlit Community Cloud · M6
+**Release state · 18 December 2026** — The timing update is prepared locally for review. The owner approved the M5 Docker build. No push, reboot, settings change or public deployment has been performed for this update. [Readiness report](DEPLOYMENT_READINESS.md) · [Handover](HANDOVER.md)
 
-**[Open the public dashboard](https://waterguard-sangami.streamlit.app/)**. The deployment was verified on 17 December 2026. Use this link to view the app. The creation steps below are for reproducing the setup.
+## Update the existing Streamlit site
 
-The approved free host is [Streamlit Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud). It builds from GitHub and supplies the operating system. It does not run the local Docker image. A signed-in workspace must have capacity for a public app. Stop if the service asks for payment or offers only a paid plan.
+Use the existing free [Streamlit Community Cloud workspace](https://share.streamlit.io/). The [existing dashboard](https://waterguard-sangami.streamlit.app/) is the update target. Preserve its URL, visibility and settings. There is no need to create a new site. The repository named `Water_Guard` is a different project.
 
-| Deployment field | Value |
+| Setting | Expected value |
 | --- | --- |
-| Repository | [sangami-tech/waterguard-streamlit](https://github.com/sangami-tech/waterguard-streamlit) |
-| Branch | `main` |
-| Main file path | `app.py` |
-| Python | 3.12 |
-| Visibility | Public |
-| Dependencies | [requirements.txt](../requirements.txt) in the repository root |
-| Secrets | Leave empty |
-| App URL | [waterguard-sangami.streamlit.app](https://waterguard-sangami.streamlit.app/) |
+| Source | [sangami-tech/waterguard-streamlit](https://github.com/sangami-tech/waterguard-streamlit) |
+| Deployed branch and entry point | `main` and root [app.py](../app.py) |
+| Python | 3.12 as used for the previous hosted release. Confirm the actual runtime in the logs. |
+| Runtime dependencies | Root [requirements.txt](../requirements.txt). [requirements-dev.txt](../requirements-dev.txt) adds pytest for local checks only. |
+| App configuration | [.streamlit/config.toml](../.streamlit/config.toml) enables static serving, headless mode and the approved theme. The host controls the network address. |
+| Cost and access | Existing free public app. No secrets, API key, database, Docker registry or system package file needed. |
 
-### First publication
+**Approval boundary.** A change to the connected GitHub branch can update the public site automatically. Obtain explicit approval for both the GitHub push and the resulting live update before changing `main`. An approval for documentation, a local build or GitHub alone does not authorize this publication. See [how Streamlit handles updates and logs](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app).
 
-1. Open [Community Cloud](https://share.streamlit.io/) and sign in. Connect the GitHub account with [repository administrator access](https://docs.streamlit.io/deploy/streamlit-community-cloud/get-started/connect-your-github-account). Select the workspace for `sangami-tech`. Public repository access is sufficient.
-2. Choose **Create app** and the option to **deploy a public app from GitHub**. If a deployment of this repository already exists, open that app instead of creating a duplicate.
-3. Enter the values above or paste the [GitHub entry point](https://github.com/sangami-tech/waterguard-streamlit/blob/main/app.py). The older repository named `Water_Guard` contains a different application.
-4. Open **Advanced settings**, choose Python **3.12**, leave Secrets blank and save. Use the [official deployment guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) if the labels differ.
-5. Choose **Deploy**. Wait for the Water Guard overview to display **System ready**. Review the build logs for Python and package errors. The [dependency file](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies) selects Streamlit 1.68.0 and Pillow 13.0.0. The app requires no login, API key, database, system package list or Docker registry.
-6. Copy the actual `https://…streamlit.app` link from the running app. Open it in a private browser window to check public access without an owner session. Record only the public URL and sanitized results.
+### Before publication
 
-### Verification after startup
-
-- Confirm the HTTPS page loads the header artwork, five flats, simulation label, charts and controls. Confirm the browser establishes a secure Streamlit WebSocket. Health responses alone cannot establish working inference.
-- Start **Automatic**. Check a quiet reading, suspected leakage around 07:16, suspicious water loss around 07:32 and A103 overuse around 08:10 simulated time. Compare alert evidence with [the demo steps](../README.md). The suspected theft scenario represents unexplained loss.
-- Pause and visit **Flat Monitoring**, **Alerts** and **History**. Check both CSVs against the displayed run and check that continuing events do not generate duplicate entries. Verify a second window starts empty and Reset clears only its own session.
-- Record cold startup separately from **Start** to first reading and ten consecutive visible updates. The target is under five seconds per refresh during ordinary demo use. Record actual results in [final verification](FINAL_VERIFICATION.md).
-- For a startup error, open the app's management panel and logs. Check the repository, branch, exact filename, Python version and first failed dependency. Share only the relevant error with credentials removed. The [host can override some settings](https://docs.streamlit.io/deploy/streamlit-community-cloud/status). The [management guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app) describes sleep after 12 hours without traffic. Wake the app before a demo.
-- Changes pushed to a deployed branch can update the live application. Review changes and obtain permission before future publications. Save needed CSVs before a restart.
-
-## M5 local container
-
-Use the [PowerShell instructions](../README.md) with Docker Desktop in Linux mode. The [Dockerfile](../Dockerfile) installs only the runtime requirements and runs the dashboard as the unprivileged `waterguard` user. The [build context](../.dockerignore) includes only the live application, its settings, styles, artwork and runtime requirements. The app generates synthetic data in memory. No database, mounted directory, device or credentials are needed.
-
-The native Streamlit setting stays on 127.0.0.1. The container listens on port 8501 on its internal network. Always use the explicit `127.0.0.1:8505:8501` mapping for this local demonstration.
-
-Use the [patched image](SECURITY_REVIEW.md) for new runs. Refresh the base and rerun the package upgrade layer with `docker build --pull --no-cache -t waterguard:m5-patched .` when checking for fixes. The build checks package consistency before removing the Python installer. Change dependencies in [requirements.txt](../requirements.txt) and rebuild to update a container. Recheck the image ID, run tests and repeat the local Scout analysis after any rebuild.
-
-### Diagnose a local run
+1. In **My apps**, locate the existing repository, branch and app path. Confirm the target above, Python 3.12 and free hosting. If a field differs, a paid option appears or migration is needed, stop and review it with the owner. Avoid deleting or recreating the app. See [Python version guidance](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app/upgrade-python).
+2. Download any needed session data first. An update can interrupt active sessions. Record the last good remote commit and check for intervening work. At preparation, public `main` and local HEAD were [763dd4e](https://github.com/sangami-tech/waterguard-streamlit/commit/763dd4ea7940a63411fb9f8ac944f3a7b5f1ae04). The timing changes are still in the working directory.
+3. Compare the candidate with the local checkout. Review the exact change list and untracked files. Include `modules/timing.py`, both new test files, the sensor guide, handover and readiness report. Retain the dashboard CSS, case-sensitive artwork path `static/dashboard-reference.png`, config, runtime modules and pins. Exclude the local `output/` folder, verification folders, environments, credentials, caches and logs. A ZIP is for review and transfer only.
+4. Run the suite and benchmark using the tested Python environment or the [fresh setup](../README.md#run-water-guard-in-powershell). Confirm the working copy matches the reviewed candidate. Check the [dependency guide](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies) before adding any competing package file.
 
 ```powershell
-docker desktop status
-docker info --format '{{.OSType}} {{.ServerVersion}}'
-docker inspect --format '{{.State.Status}} {{.State.Health.Status}}' waterguard-m5-patched
-docker port waterguard-m5-patched
-(Invoke-WebRequest -Uri 'http://127.0.0.1:8505/_stcore/health' -UseBasicParsing).Content
-docker logs --tail 25 waterguard-m5-patched
+git status --short --branch
+git diff --check
+git rev-parse HEAD
+git ls-remote origin refs/heads/main
+.\.m5-check\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+.\.m5-check\.venv\Scripts\python.exe -B evaluate.py
 ```
 
-- If Docker Desktop is stopped, use `docker desktop start` and wait for the Linux engine to respond. If the engine still fails, check its status in Docker Desktop before building.
-- The status should settle at `running healthy` and the endpoint should return `ok`. Also open [the local container](http://127.0.0.1:8505) and try **Automatic → Start**. Check the changing time, readings, charts and alert evidence. The health check alone cannot establish that inference works.
-- If port 8505 is occupied, choose another free host port while keeping 127.0.0.1 and the internal port 8501. Use that host port in the browser and health checks. To test a new image without replacing an existing container, choose a different name and host port.
-- Download any session data before stopping the server. A new run starts with a fresh clock and empty history.
+These are local checks and a read-only remote query. A fresh checkout uses `.venv` instead of the review machine's `.m5-check\.venv`. If the remote tip differs from the recorded baseline, review the intervening changes and repeat verification before publication.
 
-### M5 security follow-up · 16–17 December 2026
+### Only after explicit permission for GitHub and the cloud update
 
-Docker Scout reported 36 findings on `waterguard:m5-patched`, including one high and zero critical. Review the [remaining findings](SECURITY_REVIEW.md) before considering any hosting. Use port 8505 for the verified patch. Ports 8503 and 8504 belong to the baseline and intermediate builds. The original 8503 result below is historical.
+1. From the original checkout, stage the reviewed paths individually. Check `git diff --cached --name-status`, `git diff --cached --check` and the full staged diff. Commit only the intended release and record its SHA. Use the approved repository workflow to deliver the reviewed commit to `origin/main`. Never force-push.
+2. Observe the existing app in **My apps → Manage app**. Follow the build or restart logs. Check for missing modules, filename case, dependency or timezone errors. Confirm the running Python and Streamlit versions. Community Cloud builds from GitHub using its own operating system. The local image is not uploaded.
+3. Open the same HTTPS URL in a fresh private window. Record the release SHA, date, URL, runtime, results and any open issues separately from [the earlier hosted record](FINAL_VERIFICATION.md). Keep secrets and raw logs out of reports.
 
-### M5 result · 16 December 2026
+### Hosted acceptance checklist
 
-Docker Desktop initially reported no running engine. Starting the installed engine resolved this. The Linux build succeeded. Container `waterguard-m5` ran from image `waterguard:m5` with port 8501 published only on 127.0.0.1 port 8503. Docker reported healthy with zero restarts. Both HTTP and browser checks passed. See the [test report](TEST_REPORT.md) for the image identifier, runtime checks and timings. The local container was left running for review.
+- Confirm the header artwork, five virtual flats, simulated data indicator, Real-Time default and current India date. Verify the clock and graphs advance. An HTTP success alone is insufficient.
+- Try Manual normal use, then Leakage. Count three qualifying gaps. Check a suspected leakage warning and pressure below 2 bar. Pause, verify frozen totals and resume. Confirm the chart leaves a gap over the pause.
+- Save both CSVs. Reset and confirm empty history, unlocked Timing Mode and a fresh clock. Choose Accelerated Demo Mode and Automatic. Look for two simulated minutes per update. Use the [scenario sequence](HANDOVER.md#operate-the-demo) to check the three specific warnings. A midnight crossing may require another full overuse block.
+- Review all four pages, the latest and first-event evidence, ISO timestamps with IST offsets, first and last CSV rows, daily litres and session isolation in a second window. Confirm the timing selector locks correctly in each mode.
+- Record cold start, first numeric card, first two charts and at least ten visible intervals separately. Check ordinary readings against the five-second goal. Keep hosted results separate from local measurements.
 
-## Deployment evidence
+### Recovery
 
-The [final verification report](FINAL_VERIFICATION.md) distinguishes the tested local image, the GitHub source and the hosted application. A local port or an older project's URL cannot satisfy the public access criterion.
+For a build failure, note the first actionable error in **Manage app** and compare the source commit, root dependencies, configuration and exact paths. If a restart is needed, first protect session downloads and obtain permission for the interruption. See the [reboot instructions](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app/reboot-your-app).
+
+For a regression, pause publication work and report the observed failure. With express rollback authorization, revert the identified release commit in a new commit using the repository's review process. Preserve unrelated changes and history. Retest before publishing that revert. Confirm the old site's own baseline behaviours, URL and logs after recovery. Reverting source cannot restore lost session data.
+
+## Local Docker configuration
+
+The [Dockerfile](../Dockerfile) uses `python:3.12-slim-trixie`, a Debian package upgrade, binary Python packages, a package consistency check and removal of pip and ensurepip. The [build context](../.dockerignore) includes only runtime files. The unprivileged user `waterguard` has UID 10001. The working directory is `/app`. Streamlit runs headless on internal port 8501 with file watching disabled. The HTTP health probe runs every 15 seconds, with a five-second timeout, a 15-second start period and three retries.
+
+Use [the local build instructions](../README.md#run-water-guard-in-docker). The reviewed image is `waterguard:timing-m5`. Its running container is `waterguard-timing-m5` on [127.0.0.1:8509](http://127.0.0.1:8509/). No host volume, database or credential is needed. Check a running instance with the following commands.
+
+```powershell
+docker inspect --format '{{.State.Status}} {{.State.Health.Status}}' waterguard-timing-m5
+docker port waterguard-timing-m5
+(Invoke-WebRequest -Uri 'http://127.0.0.1:8509/_stcore/health' -UseBasicParsing).Content
+docker logs --tail 25 waterguard-timing-m5
+```
+
+Expect `running healthy`, a loopback-only mapping and `ok`. Then verify an interactive run. If the port is occupied, check the existing container before deciding whether a new tag, name and port are needed. A stopped container retains its original image. A new build requires a new container to exercise the new files.
+
+The original patched image on 8505, intermediate image on 8504 and baseline on 8503 are historical. The [security review](SECURITY_REVIEW.md) belongs to those images. Run a fresh scan on the exact image before reporting a current vulnerability count. A local Scout result does not assess the hosted operating system.
