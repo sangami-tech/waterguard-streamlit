@@ -1,10 +1,12 @@
 # Water Guard
 
+**Live demo** · <https://waterguard-sangami.streamlit.app/>
+
 Water Guard simulates water use in one residential building with five virtual flats. It compares the main supply with the sum of the five meters and tracks each flat's daily litres.
 
 Each session generates its own synthetic readings. The app validates every interval, runs a trained Isolation Forest, applies independent detection rules and shows the evidence behind each warning. An unexplained loss cannot establish theft.
 
-**Timing enhancement · local release candidate, 18 December 2026.** Start with the [project handover](docs/HANDOVER.md), [deployment readiness report](docs/DEPLOYMENT_READINESS.md) and [local Docker preview](http://127.0.0.1:8509/). The [existing public app](https://waterguard-sangami.streamlit.app/) was verified for the earlier release. The timing update awaits approval.
+Both timing modes were verified on Streamlit Community Cloud on 18 December 2026. See the [project handover](docs/HANDOVER.md) for a walkthrough. The [local Docker preview](http://127.0.0.1:8509/) is available when the review container is running.
 
 For a short demonstration, choose **Accelerated Demo Mode → Automatic → Start**. In **Real-Time Mode**, the default, the clock follows active elapsed time in India. Both modes use virtual sensors. The first reading arrives after a scheduled refresh. Idle flats can show zero. Save your CSVs before Reset or closing the tab.
 
@@ -126,6 +128,6 @@ See [settings](config.py), [simulation](modules/simulator.py), [calculations](mo
 | Environment evidence and acceptance results | [Test report](docs/TEST_REPORT.md) |
 | Free hosting steps and Docker checks | [Deployment notes](docs/DEPLOYMENT.md) |
 | Algorithms, evaluation and demo | [Handover](docs/HANDOVER.md) and [sensor guide](docs/SIMULATOR_GUIDE.md) |
-| Current release decision | [Deployment readiness](docs/DEPLOYMENT_READINESS.md) |
+| Timing update | [Released source](https://github.com/sangami-tech/waterguard-streamlit/commit/0c4b51dba3158a81828db0c9a9380276268cec83) and [preparation record](docs/DEPLOYMENT_READINESS.md) |
 | Earlier hosted release | [17 December verification](docs/FINAL_VERIFICATION.md) and [image security review](docs/SECURITY_REVIEW.md) |
 | Instructions for future Codex sessions | [Engineering instructions](AGENTS.md) |
